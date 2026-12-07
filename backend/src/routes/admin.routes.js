@@ -12,12 +12,19 @@ const {
   adminRefundsQuerySchema,
   adminDepositsQuerySchema,
 } = require('../validators/payment.validator');
+const {
+  lateReturnSettingsSchema,
+  handoverPaginationQuerySchema,
+} = require('../validators/return.validator');
+const { validateBody } = require('../middleware/validate.middleware');
 const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
 const bookingController = require('../controllers/booking.controller');
 const paymentController = require('../controllers/payment.controller');
 const refundController = require('../controllers/refund.controller');
 const depositController = require('../controllers/deposit.controller');
+const handoverController = require('../controllers/handover.controller');
+const returnController = require('../controllers/return.controller');
 
 const router = express.Router();
 
@@ -73,6 +80,46 @@ router.get(
   roleMiddleware('ADMIN'),
   validateQuery(adminDepositsQuerySchema),
   depositController.listAdminDeposits
+);
+
+// Step 6 admin handover, pickup verification, return monitoring, and settings routes
+router.get(
+  '/handovers',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(handoverPaginationQuerySchema),
+  handoverController.listAdminHandovers
+);
+
+router.get(
+  '/pickup-verifications',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(handoverPaginationQuerySchema),
+  handoverController.listAdminPickupVerifications
+);
+
+router.get(
+  '/vehicle-returns',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(handoverPaginationQuerySchema),
+  handoverController.listAdminVehicleReturns
+);
+
+router.get(
+  '/settings/late-return',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  returnController.getLateReturnSettings
+);
+
+router.put(
+  '/settings/late-return',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateBody(lateReturnSettingsSchema),
+  returnController.updateLateReturnSettings
 );
 
 module.exports = router;

@@ -19,6 +19,9 @@ const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
 const bookingController = require('../controllers/booking.controller');
 const maintenanceRoutes = require('./maintenance.routes');
+const qrRoutes = require('./qr.routes');
+const pickupRoutes = require('./pickup.routes');
+const returnRoutes = require('./return.routes');
 
 const router = express.Router();
 
@@ -97,5 +100,10 @@ router.get(
   validateQuery(shopkeeperBookingsQuerySchema),
   bookingController.listShopkeeperBookings
 );
+
+// Step 6 QR verification, pickup OTP, manual identity, pickup & return routes
+router.use('/qr', qrRoutes);
+router.use('/bookings', pickupRoutes);
+router.use('/bookings', returnRoutes);
 
 module.exports = router;

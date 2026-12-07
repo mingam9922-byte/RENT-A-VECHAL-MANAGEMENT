@@ -102,21 +102,26 @@ enum RefundType {
 }
 
 model User {
-  id               Int               @id @default(autoincrement())
-  fullName         String            @db.VarChar(120)
-  email            String            @unique @db.VarChar(255)
-  phone            String?           @unique @db.VarChar(20)
-  passwordHash     String?           @db.VarChar(255)
-  role             Role              @default(CUSTOMER)
-  isEmailVerified  Boolean           @default(false)
-  isActive         Boolean           @default(true)
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  id                           Int                  @id @default(autoincrement())
+  fullName                     String               @db.VarChar(120)
+  email                        String               @unique @db.VarChar(255)
+  phone                        String?              @unique @db.VarChar(20)
+  profilePhotoUrl              String?              @db.VarChar(500)
+  passwordHash                 String?              @db.VarChar(255)
+  role                         Role                 @default(CUSTOMER)
+  isEmailVerified              Boolean              @default(false)
+  isActive                     Boolean              @default(true)
+  createdAt                    DateTime             @default(now())
+  updatedAt                    DateTime             @updatedAt
 
-  emailOtps        EmailOTP[]
-  bookings         Booking[]
-  payments         Payment[]
-  securityDeposits SecurityDeposit[]
+  emailOtps                    EmailOTP[]
+  bookings                     Booking[]
+  payments                     Payment[]
+  securityDeposits             SecurityDeposit[]
+  pickupVerificationsCustomer  PickupVerification[] @relation("PickupCustomer")
+  pickupVerificationsShopkeeper PickupVerification[] @relation("PickupShopkeeper")
+  handoversCustomer            VehicleHandover[]    @relation("HandoverCustomer")
+  handoversShopkeeper          VehicleHandover[]    @relation("HandoverShopkeeper")
 
   @@index([role])
   @@index([isActive])
@@ -162,6 +167,7 @@ model Vehicle {
   images                 VehicleImage[]
   maintenances           VehicleMaintenance[]
   bookings               Booking[]
+  handovers              VehicleHandover[]
 
   @@index([vehicleType, status])
   @@index([fuelType])
@@ -225,6 +231,10 @@ model Booking {
   payments             Payment[]
   securityDeposit      SecurityDeposit?
   refunds              Refund[]
+  bookingQr            BookingQR?
+  pickupVerification   PickupVerification?
+  handover             VehicleHandover?
+  fuelAdjustments      FuelAdjustment[]
 
   @@index([vehicleId, bookingStatus, pickupDateTime, returnDateTime])
   @@index([bookingStatus, reservationExpiresAt])
@@ -348,4 +358,112 @@ model FinancialAuditLog {
   @@index([bookingId])
   @@index([entityType, entityId])
   @@index([action])
+}
+
+model BookingQR {
+  id                     Int       @id @default(autoincrement())
+  bookingId              Int       @unique
+  tokenHash              String    @unique @db.VarChar(64)
+  expiresAt              DateTime
+  isUsed                 Boolean   @default(false)
+  verifiedAt             DateTime?
+  verifiedByShopkeeperId Int?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  booking                Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([tokenHash])
+  @@index([expiresAt, isUsed])
+}
+
+model PickupVerification {
+  id                             Int       @id @default(autoincrement())
+  bookingId                      Int       @unique
+  customerId                     Int
+  shopkeeperId                   Int
+  otpHash                        String?   @db.VarChar(255)
+  expiresAt                      DateTime?
+  otpSentAt                      DateTime?
+  isVerified                     Boolean   @default(false)
+  attempts                       Int       @default(0)
+  verifiedAt                     DateTime?
+  identityConfirmed              Boolean   @default(false)
+  identityConfirmedByShopkeeperId Int?
+  identityConfirmedAt            DateTime?
+  identityConfirmationStatement  String?   @db.VarChar(255)
+  createdAt                      DateTime  @default(now())
+  updatedAt                      DateTime  @updatedAt
+
+  booking                        Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customer                       User      @relation("PickupCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  shopkeeper                     User      @relation("PickupShopkeeper", fields: [shopkeeperId], references: [id], onDelete: Restrict)
+
+  @@index([customerId])
+  @@index([shopkeeperId])
+}
+
+model VehicleHandover {
+  id                      Int              @id @default(autoincrement())
+  bookingId               Int              @unique
+  vehicleId               Int
+  customerId              Int
+  shopkeeperId            Int
+  pickupDateTime          DateTime
+  returnDateTime          DateTime?
+  pickupFuelLevel         String           @db.VarChar(50)
+  returnFuelLevel         String?          @db.VarChar(50)
+  pickupNotes             String?          @db.Text
+  returnNotes             String?          @db.Text
+  pickupApproved          Boolean          @default(false)
+  returnApproved          Boolean          @default(false)
+  inspectionConfirmed     Boolean          @default(false)
+  scheduledReturnDateTime DateTime
+  lateMinutes             Int              @default(0)
+  billableLateHours       Int              @default(0)
+  lateHourlyRate          Decimal          @default(0) @db.Decimal(10, 2)
+  latePenaltyAmount       Decimal          @default(0) @db.Decimal(10, 2)
+  latePenaltyCharged      Boolean          @default(false)
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+
+  booking                 Booking          @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  vehicle                 Vehicle          @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  customer                User             @relation("HandoverCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  shopkeeper              User             @relation("HandoverShopkeeper", fields: [shopkeeperId], references: [id], onDelete: Restrict)
+  fuelAdjustments         FuelAdjustment[]
+
+  @@index([vehicleId])
+  @@index([customerId])
+  @@index([shopkeeperId])
+  @@index([returnApproved])
+}
+
+model FuelAdjustment {
+  id                     Int             @id @default(autoincrement())
+  handoverId             Int
+  bookingId              Int
+  recordedByShopkeeperId Int
+  pickupFuelLevel        String          @db.VarChar(50)
+  returnFuelLevel        String          @db.VarChar(50)
+  estimatedDifferenceMl  Int?
+  minimumRetainedFuelMl  Int             @default(500)
+  compensationAmount     Decimal         @default(0) @db.Decimal(10, 2)
+  adjustmentReason       String          @db.VarChar(255)
+  createdAt              DateTime        @default(now())
+
+  handover               VehicleHandover @relation(fields: [handoverId], references: [id], onDelete: Cascade)
+  booking                Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([handoverId])
+  @@index([bookingId])
+}
+
+model SystemSetting {
+  id               Int      @id @default(autoincrement())
+  key              String   @unique @db.VarChar(80)
+  value            String   @db.VarChar(255)
+  updatedByAdminId Int?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }

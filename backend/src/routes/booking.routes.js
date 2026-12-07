@@ -15,6 +15,7 @@ const {
 } = require('../validators/booking.validator');
 const bookingController = require('../controllers/booking.controller');
 const bookingExtensionController = require('../controllers/booking-extension.controller');
+const qrController = require('../controllers/qr.controller');
 
 const router = express.Router();
 
@@ -58,6 +59,23 @@ router.post(
   validateParams(bookingIdParamSchema),
   validateBody(cancelBookingSchema),
   bookingController.cancelBooking
+);
+
+// Step 6 QR code generation and status routes
+router.post(
+  '/:id/generate-qr',
+  authMiddleware,
+  roleMiddleware('CUSTOMER'),
+  validateParams(bookingIdParamSchema),
+  qrController.generateQr
+);
+
+router.get(
+  '/:id/qr',
+  authMiddleware,
+  roleMiddleware('CUSTOMER'),
+  validateParams(bookingIdParamSchema),
+  qrController.getCustomerQr
 );
 
 module.exports = router;

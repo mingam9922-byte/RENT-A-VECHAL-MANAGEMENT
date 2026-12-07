@@ -221,6 +221,53 @@ function loadEnvironment() {
     );
   }
 
+  const qrPickupEarlyMinutes = parsePositiveInt(
+    process.env.QR_PICKUP_EARLY_MINUTES,
+    60,
+    'QR_PICKUP_EARLY_MINUTES',
+    0,
+    1440
+  );
+  const qrPickupLateMinutes = parsePositiveInt(
+    process.env.QR_PICKUP_LATE_MINUTES,
+    120,
+    'QR_PICKUP_LATE_MINUTES',
+    5,
+    1440
+  );
+  const pickupOtpMaxAttempts = parsePositiveInt(
+    process.env.PICKUP_OTP_MAX_ATTEMPTS,
+    5,
+    'PICKUP_OTP_MAX_ATTEMPTS',
+    1,
+    10
+  );
+  const smsProvider = (process.env.SMS_PROVIDER || 'MOCK').trim().toUpperCase();
+  const twilioAccountSid = (process.env.TWILIO_ACCOUNT_SID || '').trim();
+  const twilioAuthToken = (process.env.TWILIO_AUTH_TOKEN || '').trim();
+  const twilioFromNumber = (process.env.TWILIO_FROM_NUMBER || '').trim();
+  const minRetainedFuelMl = parsePositiveInt(
+    process.env.MIN_RETAINED_FUEL_ML,
+    500,
+    'MIN_RETAINED_FUEL_ML',
+    0,
+    10000
+  );
+  const lateReturnHourlyPenaltyRupees = parsePositiveInt(
+    process.env.LATE_RETURN_HOURLY_PENALTY_RUPEES,
+    25,
+    'LATE_RETURN_HOURLY_PENALTY_RUPEES',
+    0,
+    10000
+  );
+  const lateReturnGraceMinutes = parsePositiveInt(
+    process.env.LATE_RETURN_GRACE_MINUTES,
+    15,
+    'LATE_RETURN_GRACE_MINUTES',
+    0,
+    120
+  );
+
   return Object.freeze({
     port,
     nodeEnv,
@@ -261,6 +308,18 @@ function loadEnvironment() {
       gstApplyOnDeposit,
       cancellationRentalRefundBps,
       cancellationGstRefundPolicy,
+    }),
+    operations: Object.freeze({
+      qrPickupEarlyMinutes,
+      qrPickupLateMinutes,
+      pickupOtpMaxAttempts,
+      smsProvider,
+      twilioAccountSid,
+      twilioAuthToken,
+      twilioFromNumber,
+      minRetainedFuelMl,
+      lateReturnHourlyPenaltyRupees,
+      lateReturnGraceMinutes,
     }),
   });
 }
