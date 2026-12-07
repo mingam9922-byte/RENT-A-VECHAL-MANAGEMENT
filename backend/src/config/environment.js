@@ -9,19 +9,23 @@ dotenv.config({
 const ALLOWED_NODE_ENVS = new Set(['development', 'test', 'production']);
 
 /**
- * Validates and parses the configured server port.
+ * Validates and parses a positive integer environment variable.
  *
- * @param {string|undefined} rawPort
+ * @param {string|undefined} rawValue
+ * @param {number} defaultValue
+ * @param {string} name
+ * @param {number} [min=1]
+ * @param {number} [max=Number.MAX_SAFE_INTEGER]
  * @returns {number}
  */
-function parsePort(rawPort) {
-  if (rawPort === undefined || rawPort === '') {
-    return 5000;
+function parsePositiveInt(rawValue, defaultValue, name, min = 1, max = Number.MAX_SAFE_INTEGER) {
+  if (rawValue === undefined || rawValue === '') {
+    return defaultValue;
   }
 
-  const parsed = Number(rawPort);
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65535) {
-    throw new Error('Invalid PORT environment variable: must be an integer between 1 and 65535.');
+  const parsed = Number(rawValue);
+  if (!Number.isInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`Invalid ${name} environment variable: must be an integer between ${min} and ${max}.`);
   }
 
   return parsed;
@@ -74,15 +78,56 @@ function validateDatabaseUrl(rawUrl) {
 }
 
 /**
+ * Validates JWT_SECRET presence and minimum strength.
+ *
+ * @param {string|undefined} rawSecret
+ * @param {string} nodeEnv
+ * @returns {string}
+ */
+function validateJwtSecret(rawSecret, nodeEnv) {
+  if (!rawSecret || !rawSecret.trim()) {
+    throw new Error('Missing required JWT_SECRET environment variable.');
+  }
+
+  const secret = rawSecret.trim();
+  if (nodeEnv === 'production' && secret.length < 32) {
+    throw new Error('Invalid JWT_SECRET environment variable: must be at least 32 characters in production.');
+  }
+
+  return secret;
+}
+
+/**
  * Loads and validates environment configuration.
  *
- * @returns {Readonly<{port: number, nodeEnv: string, isDevelopment: boolean, isProduction: boolean, isTest: boolean, databaseUrl: string, corsOrigin: string | boolean}>}
+ * @returns {Readonly<object>}
  */
 function loadEnvironment() {
-  const port = parsePort(process.env.PORT);
+  const port = parsePositiveInt(process.env.PORT, 5000, 'PORT', 1, 65535);
   const nodeEnv = parseNodeEnv(process.env.NODE_ENV);
   const databaseUrl = validateDatabaseUrl(process.env.DATABASE_URL);
   const corsOrigin = process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.trim() : true;
+
+  const jwtSecret = validateJwtSecret(process.env.JWT_SECRET, nodeEnv);
+  const jwtExpiresIn = (process.env.JWT_EXPIRES_IN || '1d').trim();
+
+  const emailHost = (process.env.EMAIL_HOST || '').trim();
+  const emailPort = parsePositiveInt(process.env.EMAIL_PORT, 587, 'EMAIL_PORT', 1, 65535);
+  const emailUser = (process.env.EMAIL_USER || '').trim();
+  const emailPass = process.env.EMAIL_PASS || '';
+  const emailFrom = (process.env.EMAIL_FROM || emailUser || '').trim();
+
+  const googleClientId = (process.env.GOOGLE_CLIENT_ID || '').trim();
+
+  const otpExpiryMinutes = parsePositiveInt(process.env.OTP_EXPIRY_MINUTES, 5, 'OTP_EXPIRY_MINUTES', 1, 60);
+  const otpResendCooldownSeconds = parsePositiveInt(
+    process.env.OTP_RESEND_COOLDOWN_SECONDS,
+    60,
+    'OTP_RESEND_COOLDOWN_SECONDS',
+    10,
+    600
+  );
+  const bcryptSaltRounds = parsePositiveInt(process.env.BCRYPT_SALT_ROUNDS, 10, 'BCRYPT_SALT_ROUNDS', 8, 14);
 
   return Object.freeze({
     port,
@@ -92,6 +137,20 @@ function loadEnvironment() {
     isTest: nodeEnv === 'test',
     databaseUrl,
     corsOrigin,
+    jwtSecret,
+    jwtExpiresIn,
+    email: Object.freeze({
+      host: emailHost,
+      port: emailPort,
+      secure: emailPort === 465,
+      user: emailUser,
+      pass: emailPass,
+      from: emailFrom,
+    }),
+    googleClientId,
+    otpExpiryMinutes,
+    otpResendCooldownSeconds,
+    bcryptSaltRounds,
   });
 }
 

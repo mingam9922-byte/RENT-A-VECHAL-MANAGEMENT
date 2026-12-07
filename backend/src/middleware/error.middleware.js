@@ -17,7 +17,7 @@ function notFoundHandler(req, res, next) {
  * Centralized Express error-handling middleware.
  * Never exposes database credentials, environment secrets, or unsafe internal errors.
  *
- * @param {Error & {statusCode?: number, status?: number, isOperational?: boolean}} err
+ * @param {Error & {statusCode?: number, status?: number, isOperational?: boolean, errors?: Array, code?: string}} err
  * @param {import('express').Request} req
  * @param {import('express').Response} res
  * @param {import('express').NextFunction} next
@@ -31,6 +31,12 @@ function errorHandler(err, req, res, next) {
   if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
     statusCode = 400;
     message = 'Invalid JSON payload in request body';
+  }
+
+  // Handle Prisma unique constraint violation safely without leaking internal fields
+  if (err && err.code === 'P2002') {
+    statusCode = 409;
+    message = 'A record with the provided unique details already exists';
   }
 
   const isServerError = statusCode >= 500;
@@ -48,6 +54,10 @@ function errorHandler(err, req, res, next) {
     success: false,
     message: safeMessage || 'Internal server error',
   };
+
+  if (Array.isArray(err.errors) && err.errors.length > 0) {
+    responseBody.errors = err.errors;
+  }
 
   if (env.isDevelopment) {
     responseBody.error = {

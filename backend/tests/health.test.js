@@ -6,6 +6,8 @@ const http = require('node:http');
 process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 process.env.DATABASE_URL =
   process.env.DATABASE_URL || 'mysql://root:test_password@localhost:3306/rent_vehicle_db';
+process.env.JWT_SECRET =
+  process.env.JWT_SECRET || 'test_jwt_secret_for_automated_suite_32chars';
 
 const app = require('../src/app');
 const { prisma } = require('../src/config/database');

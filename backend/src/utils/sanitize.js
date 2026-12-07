@@ -12,9 +12,12 @@ function sanitizeSensitiveText(text) {
 
   let sanitized = text;
 
-  // Redact configured DATABASE_URL if present verbatim in the message/stack.
-  if (process.env.DATABASE_URL) {
-    sanitized = sanitized.split(process.env.DATABASE_URL).join('[REDACTED_DATABASE_URL]');
+  const secretEnvKeys = ['DATABASE_URL', 'JWT_SECRET', 'EMAIL_PASS'];
+  for (const key of secretEnvKeys) {
+    const val = process.env[key];
+    if (val && val.length > 0) {
+      sanitized = sanitized.split(val).join(`[REDACTED_${key}]`);
+    }
   }
 
   // Redact any mysql:// (or similar URI) credentials: protocol://user:pass@host

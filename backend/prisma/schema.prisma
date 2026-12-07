@@ -1,5 +1,5 @@
-// Prisma schema for Rent a Vehicle Management System (Step 1: Database connection setup).
-// Domain models will be added in subsequent development steps.
+// Prisma schema for Rent a Vehicle Management System
+// Step 2: Authentication & User Management models
 
 generator client {
   provider = "prisma-client-js"
@@ -8,4 +8,42 @@ generator client {
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CUSTOMER
+  SHOPKEEPER
+  ADMIN
+}
+
+model User {
+  id              Int        @id @default(autoincrement())
+  fullName        String     @db.VarChar(120)
+  email           String     @unique @db.VarChar(255)
+  phone           String?    @unique @db.VarChar(20)
+  passwordHash    String?    @db.VarChar(255)
+  role            Role       @default(CUSTOMER)
+  isEmailVerified Boolean    @default(false)
+  isActive        Boolean    @default(true)
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  emailOtps       EmailOTP[]
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model EmailOTP {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  otpHash   String   @db.VarChar(255)
+  expiresAt DateTime
+  isUsed    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isUsed, expiresAt])
+  @@index([createdAt])
 }
