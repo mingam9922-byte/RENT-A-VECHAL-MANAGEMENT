@@ -6,6 +6,14 @@ const {
   startBookingExpiryJob,
   stopBookingExpiryJob,
 } = require('./jobs/expire-pending-bookings');
+const {
+  startBookingReminderJob,
+  stopBookingReminderJob,
+} = require('./jobs/booking-reminder.job');
+const {
+  startReturnReminderJob,
+  stopReturnReminderJob,
+} = require('./jobs/return-reminder.job');
 
 let server;
 
@@ -20,6 +28,8 @@ async function shutdown(signal, exitCode = 0) {
 
   try {
     stopBookingExpiryJob();
+    stopBookingReminderJob();
+    stopReturnReminderJob();
     if (server) {
       await new Promise((resolve) => {
         server.close(() => resolve());
@@ -43,6 +53,8 @@ async function startServer() {
     console.log('[Database] MySQL connection established via Prisma.');
 
     startBookingExpiryJob();
+    startBookingReminderJob();
+    startReturnReminderJob();
 
     server = app.listen(env.port, () => {
       console.log(

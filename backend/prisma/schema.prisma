@@ -42,8 +42,24 @@ enum VehicleStatus {
 }
 
 enum MaintenanceStatus {
+  SCHEDULED
   IN_PROGRESS
   COMPLETED
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  PAYMENT_SUCCESS
+  REFUND_SUCCESS
+  PICKUP_REMINDER
+  RETURN_REMINDER
+  LATE_RETURN
+  DAMAGE_REPORT
+  COMPLAINT_UPDATE
+  VEHICLE_MAINTENANCE
+  ADMIN_ALERT
+  GENERAL
 }
 
 enum BookingStatus {
@@ -180,6 +196,8 @@ model User {
   inspectionsShopkeeper        DamageInspection[]   @relation("InspectionShopkeeper")
   latePenalties                LatePenalty[]
   complaints                   Complaint[]
+  notifications                Notification[]
+  adminAuditLogs               AdminAuditLog[]
 
   @@index([role])
   @@index([isActive])
@@ -251,19 +269,25 @@ model VehicleImage {
 }
 
 model VehicleMaintenance {
-  id             Int               @id @default(autoincrement())
-  vehicleId      Int
-  description    String            @db.Text
-  startDate      DateTime          @default(now())
-  completionDate DateTime?
-  status         MaintenanceStatus @default(IN_PROGRESS)
-  createdAt      DateTime          @default(now())
-  updatedAt      DateTime          @updatedAt
+  id                  Int               @id @default(autoincrement())
+  vehicleId           Int
+  maintenanceType     String            @default("ROUTINE") @db.VarChar(60)
+  description         String            @db.Text
+  maintenanceCost     Decimal           @default(0) @db.Decimal(10, 2)
+  maintenanceDate     DateTime          @default(now())
+  nextMaintenanceDate DateTime?
+  startDate           DateTime          @default(now())
+  completionDate      DateTime?
+  status              MaintenanceStatus @default(IN_PROGRESS)
+  notes               String?           @db.Text
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
-  vehicle        Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  vehicle             Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
 
   @@index([vehicleId, status])
   @@index([startDate])
+  @@index([maintenanceDate])
 }
 
 model Booking {
@@ -299,6 +323,7 @@ model Booking {
   damageReports        DamageReport[]
   latePenalty          LatePenalty?
   complaints           Complaint[]
+  notifications        Notification[]
 
   @@index([vehicleId, bookingStatus, pickupDateTime, returnDateTime])
   @@index([bookingStatus, reservationExpiresAt])
@@ -665,4 +690,52 @@ model ComplaintMessage {
   complaint    Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
 
   @@index([complaintId, createdAt])
+}
+
+model Notification {
+  id               Int              @id @default(autoincrement())
+  recipientId      Int
+  recipientRole    Role
+  title            String           @db.VarChar(160)
+  message          String           @db.Text
+  notificationType NotificationType @default(GENERAL)
+  relatedBookingId Int?
+  reminderKey      String?          @unique @db.VarChar(120)
+  isRead           Boolean          @default(false)
+  readAt           DateTime?
+  createdAt        DateTime         @default(now())
+
+  recipient        User             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  relatedBooking   Booking?         @relation(fields: [relatedBookingId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead, createdAt])
+  @@index([recipientRole, createdAt])
+  @@index([relatedBookingId])
+}
+
+model ShopLocation {
+  id               Int      @id @default(autoincrement())
+  shopName         String   @db.VarChar(160)
+  address          String   @db.Text
+  latitude         Decimal  @db.Decimal(10, 7)
+  longitude        Decimal  @db.Decimal(10, 7)
+  updatedByAdminId Int?
+  updatedAt        DateTime @updatedAt
+}
+
+model AdminAuditLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int?
+  userRole    String?  @db.VarChar(30)
+  action      String   @db.VarChar(80)
+  module      String   @db.VarChar(60)
+  entityId    Int?
+  description String   @db.Text
+  createdAt   DateTime @default(now())
+
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([module, action])
+  @@index([createdAt])
 }

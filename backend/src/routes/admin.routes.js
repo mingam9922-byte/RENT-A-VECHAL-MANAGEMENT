@@ -17,9 +17,24 @@ const {
   handoverPaginationQuerySchema,
 } = require('../validators/return.validator');
 const { operationalSettingsSchema } = require('../validators/penalty.validator');
+const {
+  paginationQuerySchema,
+  supportUpdateComplaintSchema,
+} = require('../validators/admin-step8.validator');
+const {
+  listComplaintsQuerySchema,
+  complaintIdParamSchema,
+} = require('../validators/complaint.validator');
 const { validateBody } = require('../middleware/validate.middleware');
 const { adminPenaltyRouter } = require('./late-penalty.routes');
 const adminComplaintRoutes = require('./admin-complaint.routes');
+const adminDashboardRoutes = require('./admin-dashboard.routes');
+const analyticsRoutes = require('./analytics.routes');
+const reportsRoutes = require('./reports.routes');
+const { adminMaintenanceRouter } = require('./maintenance.routes');
+const { adminShopRouter } = require('./shop-location.routes');
+const auditLogRoutes = require('./audit-log.routes');
+const adminDashboardController = require('../controllers/admin-dashboard.controller');
 const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
 const bookingController = require('../controllers/booking.controller');
@@ -142,6 +157,60 @@ router.put(
   roleMiddleware('ADMIN'),
   validateBody(operationalSettingsSchema),
   returnController.updateLateReturnSettings
+);
+
+// Step 8 admin dashboard, analytics, reports, shopkeeper management, support, maintenance, shop location & audit logs
+router.use('/dashboard', adminDashboardRoutes);
+router.use('/analytics', analyticsRoutes);
+router.use('/reports', reportsRoutes);
+router.use('/maintenance', adminMaintenanceRouter);
+router.use('/shop', adminShopRouter);
+router.use('/audit-logs', auditLogRoutes);
+
+router.get(
+  '/shopkeeper/profile',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  adminDashboardController.getShopkeeperProfile
+);
+
+router.get(
+  '/shopkeeper/activity',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(paginationQuerySchema),
+  adminDashboardController.getShopkeeperActivity
+);
+
+router.get(
+  '/shopkeeper/performance',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  adminDashboardController.getShopkeeperPerformance
+);
+
+router.get(
+  '/support/dashboard',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  adminDashboardController.getSupportDashboard
+);
+
+router.get(
+  '/support/complaints',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(listComplaintsQuerySchema),
+  adminDashboardController.listSupportComplaints
+);
+
+router.patch(
+  '/support/complaints/:id',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateParams(complaintIdParamSchema),
+  validateBody(supportUpdateComplaintSchema),
+  adminDashboardController.updateSupportComplaint
 );
 
 module.exports = router;

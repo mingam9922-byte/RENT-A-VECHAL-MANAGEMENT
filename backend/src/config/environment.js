@@ -295,6 +295,29 @@ function loadEnvironment() {
     720
   );
 
+  const googleMapsApiKey = (process.env.GOOGLE_MAPS_API_KEY || '').trim();
+  const defaultShopName = (process.env.SHOP_NAME || 'Rent a Vehicle Management Shop').trim();
+  const defaultShopAddress = (
+    process.env.SHOP_ADDRESS || '123 MG Road, Shivajinagar, Pune, Maharashtra 411005'
+  ).trim();
+  const defaultShopLatitude = Number(process.env.SHOP_LATITUDE || 18.5204303);
+  const defaultShopLongitude = Number(process.env.SHOP_LONGITUDE || 73.8567437);
+  const pickupReminderMinutesBefore = parsePositiveInt(
+    process.env.PICKUP_REMINDER_MINUTES_BEFORE,
+    60,
+    'PICKUP_REMINDER_MINUTES_BEFORE',
+    5,
+    1440
+  );
+  const returnReminderMinutesBefore = parsePositiveInt(
+    process.env.RETURN_REMINDER_MINUTES_BEFORE,
+    60,
+    'RETURN_REMINDER_MINUTES_BEFORE',
+    5,
+    1440
+  );
+  const reminderCronSchedule = (process.env.REMINDER_CRON_SCHEDULE || '*/5 * * * *').trim();
+
   return Object.freeze({
     port,
     nodeEnv,
@@ -354,6 +377,14 @@ function loadEnvironment() {
       minorDamageDeductionPolicy,
       requireDamageInspectionImages,
       complaintResponseSlaHours,
+      googleMapsApiKey,
+      defaultShopName,
+      defaultShopAddress,
+      defaultShopLatitude,
+      defaultShopLongitude,
+      pickupReminderMinutesBefore,
+      returnReminderMinutesBefore,
+      reminderCronSchedule,
     }),
   });
 }
