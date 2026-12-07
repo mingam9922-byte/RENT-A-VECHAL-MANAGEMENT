@@ -46,6 +46,7 @@ const SIDEBAR_ITEMS_BY_ROLE = {
   [ROLES.SHOPKEEPER]: [
     { to: '/shopkeeper/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/shopkeeper/vehicles', label: 'Vehicle Management', icon: Bike },
+    { to: '/shopkeeper/maintenance', label: 'Vehicle Maintenance', icon: Wrench },
     { to: '/shopkeeper/availability', label: 'Vehicle Availability', icon: CalendarClock },
     { to: '/shopkeeper/bookings', label: 'Upcoming Bookings', icon: CalendarCheck },
     { to: '/shopkeeper/qr-scanner', label: 'QR Code Scanner', icon: QrCode },
@@ -80,6 +81,7 @@ const SIDEBAR_ITEMS_BY_ROLE = {
     { to: '/admin/shop-location', label: 'Shop Location', icon: MapPin },
     { to: '/admin/reports', label: 'Reports & Analytics', icon: BarChart3 },
     { to: '/admin/settings', label: 'System Settings', icon: Settings },
+    { to: '/admin/audit-logs', label: 'Audit Logs', icon: ShieldCheck },
     { to: '/admin/profile', label: 'Admin Profile', icon: UserCircle },
   ],
 };

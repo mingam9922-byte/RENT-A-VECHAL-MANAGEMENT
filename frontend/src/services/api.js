@@ -74,11 +74,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error?.response?.status ?? null;
-    const backendMessage =
-      error?.response?.data?.message ||
-      error?.response?.data?.error ||
-      error?.message ||
-      'An unexpected network error occurred.';
+    const isNetworkFailure =
+      !error?.response && (error?.code === 'ERR_NETWORK' || error?.message === 'Network Error');
+    const backendMessage = isNetworkFailure
+      ? `Unable to reach the backend server at ${API_BASE_URL}. Please ensure the backend service is running.`
+      : error?.response?.data?.message ||
+        error?.response?.data?.error ||
+        error?.message ||
+        'An unexpected network error occurred.';
 
     const hadAuthHeader = Boolean(error?.config?.headers?.Authorization);
     const skipAuthRedirect = Boolean(error?.config?._skipAuthHandling);
