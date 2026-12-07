@@ -1,0 +1,33 @@
+{
+  "name": "rent-vehicle-management-backend",
+  "version": "1.0.0",
+  "description": "Backend service for the Rent a Vehicle Management System",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "prisma:generate": "prisma generate --allow-no-models",
+    "postinstall": "prisma generate --allow-no-models",
+    "test": "node --test tests"
+  },
+  "keywords": [
+    "rent-a-vehicle",
+    "express",
+    "mysql",
+    "prisma"
+  ],
+  "license": "ISC",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9",
+    "prisma": "^5.22.0"
+  }
+}
