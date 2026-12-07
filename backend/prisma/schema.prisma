@@ -1,5 +1,6 @@
 // Prisma schema for Rent a Vehicle Management System
 // Step 2: Authentication & User Management models
+// Step 3: Vehicle Management & Maintenance models
 
 generator client {
   provider = "prisma-client-js"
@@ -14,6 +15,33 @@ enum Role {
   CUSTOMER
   SHOPKEEPER
   ADMIN
+}
+
+enum VehicleType {
+  BIKE
+  SCOOTER
+}
+
+enum FuelType {
+  PETROL
+  ELECTRIC
+}
+
+enum RentalDuration {
+  HOURLY
+  DAILY
+}
+
+enum VehicleStatus {
+  AVAILABLE
+  RENTED
+  MAINTENANCE
+  INACTIVE
+}
+
+enum MaintenanceStatus {
+  IN_PROGRESS
+  COMPLETED
 }
 
 model User {
@@ -46,4 +74,67 @@ model EmailOTP {
 
   @@index([userId, isUsed, expiresAt])
   @@index([createdAt])
+}
+
+model Vehicle {
+  id                     Int                  @id @default(autoincrement())
+  vehicleName            String               @db.VarChar(120)
+  brand                  String               @db.VarChar(80)
+  model                  String               @db.VarChar(80)
+  registrationNumber     String               @unique @db.VarChar(30)
+  vehicleType            VehicleType
+  fuelType               FuelType
+  engineCapacity         String?              @db.VarChar(40)
+  manufacturingYear      Int
+  color                  String               @db.VarChar(40)
+  description            String?              @db.Text
+  rentalPrice            Decimal              @db.Decimal(10, 2)
+  rentalDuration         RentalDuration       @default(DAILY)
+  securityDeposit        Decimal              @db.Decimal(10, 2)
+  image                  String?              @db.VarChar(500)
+  status                 VehicleStatus        @default(AVAILABLE)
+  maintenanceDescription String?              @db.Text
+  isDeleted              Boolean              @default(false)
+  deletedAt              DateTime?
+  createdAt              DateTime             @default(now())
+  updatedAt              DateTime             @updatedAt
+
+  images                 VehicleImage[]
+  maintenances           VehicleMaintenance[]
+
+  @@index([vehicleType, status])
+  @@index([fuelType])
+  @@index([rentalPrice])
+  @@index([isDeleted, status])
+}
+
+model VehicleImage {
+  id        Int      @id @default(autoincrement())
+  vehicleId Int
+  imageUrl  String   @db.VarChar(500)
+  fileName  String   @db.VarChar(255)
+  mimeType  String   @db.VarChar(100)
+  sizeBytes Int
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  vehicle   Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId])
+}
+
+model VehicleMaintenance {
+  id             Int               @id @default(autoincrement())
+  vehicleId      Int
+  description    String            @db.Text
+  startDate      DateTime          @default(now())
+  completionDate DateTime?
+  status         MaintenanceStatus @default(IN_PROGRESS)
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  vehicle        Vehicle           @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@index([vehicleId, status])
+  @@index([startDate])
 }

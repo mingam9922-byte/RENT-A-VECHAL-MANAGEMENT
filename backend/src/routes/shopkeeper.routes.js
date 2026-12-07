@@ -1,10 +1,90 @@
 const express = require('express');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/role.middleware');
+const {
+  validateBody,
+  validateParams,
+  validateQuery,
+} = require('../middleware/validate.middleware');
+const { uploadVehicleImages } = require('../middleware/upload.middleware');
+const {
+  createVehicleSchema,
+  updateVehicleSchema,
+  updateVehicleStatusSchema,
+  vehicleIdParamSchema,
+  listVehiclesQuerySchema,
+} = require('../validators/vehicle.validator');
 const profileController = require('../controllers/profile.controller');
+const vehicleController = require('../controllers/vehicle.controller');
+const maintenanceRoutes = require('./maintenance.routes');
 
 const router = express.Router();
 
+// Existing Step 2 shopkeeper profile route
 router.get('/profile', authMiddleware, roleMiddleware('SHOPKEEPER'), profileController.getShopkeeperProfile);
+
+// Step 3 vehicle management & maintenance routes (SHOPKEEPER and ADMIN)
+router.get(
+  '/vehicles',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateQuery(listVehiclesQuerySchema),
+  vehicleController.listVehicles
+);
+
+router.post(
+  '/vehicles',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  uploadVehicleImages,
+  validateBody(createVehicleSchema),
+  vehicleController.createVehicle
+);
+
+router.get(
+  '/vehicles/:id',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateParams(vehicleIdParamSchema),
+  vehicleController.getVehicleById
+);
+
+router.put(
+  '/vehicles/:id',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateParams(vehicleIdParamSchema),
+  uploadVehicleImages,
+  validateBody(updateVehicleSchema),
+  vehicleController.updateVehicle
+);
+
+router.post(
+  '/vehicles/:id/images',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateParams(vehicleIdParamSchema),
+  uploadVehicleImages,
+  vehicleController.uploadVehicleImages
+);
+
+router.patch(
+  '/vehicles/:id/status',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateParams(vehicleIdParamSchema),
+  validateBody(updateVehicleStatusSchema),
+  vehicleController.updateVehicleStatus
+);
+
+router.delete(
+  '/vehicles/:id',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateParams(vehicleIdParamSchema),
+  vehicleController.deleteVehicle
+);
+
+router.use('/vehicles', maintenanceRoutes);
 
 module.exports = router;

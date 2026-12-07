@@ -4,6 +4,7 @@ const authRoutes = require('./auth.routes');
 const customerRoutes = require('./customer.routes');
 const shopkeeperRoutes = require('./shopkeeper.routes');
 const adminRoutes = require('./admin.routes');
+const vehicleRoutes = require('./vehicle.routes');
 
 const router = express.Router();
 
@@ -12,5 +13,6 @@ router.use('/auth', authRoutes);
 router.use('/customer', customerRoutes);
 router.use('/shopkeeper', shopkeeperRoutes);
 router.use('/admin', adminRoutes);
+router.use('/vehicles', vehicleRoutes);
 
 module.exports = router;

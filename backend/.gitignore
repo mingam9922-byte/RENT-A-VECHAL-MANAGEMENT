@@ -1,6 +1,10 @@
 # Dependencies
 node_modules/
 
+# Uploaded local vehicle images
+uploads/
+!uploads/.gitkeep
+
 # Environment variables
 .env
 .env.local
