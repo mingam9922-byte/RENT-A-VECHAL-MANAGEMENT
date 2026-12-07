@@ -141,6 +141,15 @@ export default function DashboardLayout({ role: explicitRole, children }) {
                           Notifications ({unreadCount})
                         </Link>
                       </>
+                    ) : activeRole === ROLES.SHOPKEEPER ? (
+                      <Link
+                        to="/shopkeeper/profile"
+                        onClick={() => setAccountMenuOpen(false)}
+                        className="flex items-center gap-2 px-3.5 py-2 text-xs text-text-dark hover:bg-background"
+                      >
+                        <UserCircle className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                        Shopkeeper Profile
+                      </Link>
                     ) : null}
                     <button
                       type="button"

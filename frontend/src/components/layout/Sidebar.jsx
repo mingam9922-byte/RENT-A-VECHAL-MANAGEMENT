@@ -1,23 +1,29 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
+  AlertTriangle,
   BarChart3,
   Bell,
   Bike,
   CalendarCheck,
+  CalendarClock,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
+  Clock3,
   CreditCard,
   History,
+  KeyRound,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
+  MapPin,
   MessageSquareWarning,
   QrCode,
+  RotateCcw,
   Settings,
   ShieldCheck,
   UserCircle,
   Users,
-  Wrench,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -37,10 +43,20 @@ const SIDEBAR_ITEMS_BY_ROLE = {
   ],
   [ROLES.SHOPKEEPER]: [
     { to: '/shopkeeper/dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/shopkeeper/bookings', label: 'Bookings', icon: CalendarCheck },
-    { to: '/shopkeeper/qr-scanner', label: 'QR Scanner', icon: QrCode },
-    { to: '/shopkeeper/vehicles', label: 'Vehicles', icon: Bike },
-    { to: '/shopkeeper/maintenance', label: 'Maintenance', icon: Wrench },
+    { to: '/shopkeeper/vehicles', label: 'Vehicle Management', icon: Bike },
+    { to: '/shopkeeper/availability', label: 'Vehicle Availability', icon: CalendarClock },
+    { to: '/shopkeeper/bookings', label: 'Upcoming Bookings', icon: CalendarCheck },
+    { to: '/shopkeeper/qr-scanner', label: 'QR Code Scanner', icon: QrCode },
+    { to: '/shopkeeper/pickup', label: 'Pickup Management', icon: KeyRound },
+    { to: '/shopkeeper/active-rentals', label: 'Active Rentals', icon: Clock3 },
+    { to: '/shopkeeper/returns', label: 'Return Management', icon: RotateCcw },
+    { to: '/shopkeeper/damage-inspection', label: 'Damage Inspection', icon: ClipboardCheck },
+    { to: '/shopkeeper/late-returns', label: 'Late Return & Penalties', icon: AlertTriangle },
+    { to: '/shopkeeper/deposits', label: 'Security Deposit', icon: ShieldCheck },
+    { to: '/shopkeeper/complaints', label: 'Customer Complaints', icon: MessageSquareWarning },
+    { to: '/shopkeeper/vehicle-history', label: 'Vehicle History', icon: History },
+    { to: '/shopkeeper/shop-location', label: 'Shop Location', icon: MapPin },
+    { to: '/shopkeeper/profile', label: 'Profile', icon: UserCircle },
   ],
   [ROLES.ADMIN]: [
     { to: '/admin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -73,7 +89,7 @@ export default function Sidebar({
 
   const linkClass = ({ isActive }) =>
     [
-      'flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-medium transition-colors duration-150',
+      'flex items-center gap-3 rounded-sm px-3 py-2 text-sm font-medium transition-colors duration-150',
       collapsed ? 'justify-center px-2' : '',
       isActive
         ? 'bg-primary-soft text-primary border border-primary/20'
@@ -87,7 +103,7 @@ export default function Sidebar({
 
     return (
       <div className="flex h-full flex-col justify-between p-4">
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="flex items-center justify-between border-b border-border pb-3">
             {showText ? (
               <div className="min-w-0">
@@ -141,13 +157,13 @@ export default function Sidebar({
           </nav>
         </div>
 
-        <div className="border-t border-border pt-3">
+        <div className="mt-4 border-t border-border pt-3">
           <button
             type="button"
             onClick={handleLogout}
             title={!showText ? 'Logout' : undefined}
             className={[
-              'flex w-full items-center gap-3 rounded-sm border border-transparent px-3 py-2.5 text-sm font-medium text-text-muted transition-colors hover:bg-primary-soft/60 hover:text-primary',
+              'flex w-full items-center gap-3 rounded-sm border border-transparent px-3 py-2 text-sm font-medium text-text-muted transition-colors hover:bg-primary-soft/60 hover:text-primary',
               !showText ? 'justify-center px-2' : '',
             ].join(' ')}
           >
@@ -172,7 +188,7 @@ export default function Sidebar({
       {isOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-text-dark/40" onClick={onClose} aria-hidden="true" />
-          <aside className="relative z-10 w-64 max-w-[85vw] border-r border-border bg-surface">
+          <aside className="relative z-10 w-64 max-w-[85vw] overflow-y-auto border-r border-border bg-surface">
             {renderSidebarContent(true)}
           </aside>
         </div>

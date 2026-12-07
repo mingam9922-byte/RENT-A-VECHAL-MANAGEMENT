@@ -35,9 +35,20 @@ import BookingConfirmationPage from '../pages/customer/BookingConfirmationPage';
 
 // Shopkeeper pages
 import ShopkeeperDashboardPage from '../pages/shopkeeper/ShopkeeperDashboardPage';
+import ShopkeeperVehiclesPage from '../pages/shopkeeper/ShopkeeperVehiclesPage';
+import ShopkeeperAvailabilityPage from '../pages/shopkeeper/ShopkeeperAvailabilityPage';
 import ShopkeeperBookingsPage from '../pages/shopkeeper/ShopkeeperBookingsPage';
 import ShopkeeperQrScannerPage from '../pages/shopkeeper/ShopkeeperQrScannerPage';
-import ShopkeeperVehiclesPage from '../pages/shopkeeper/ShopkeeperVehiclesPage';
+import ShopkeeperPickupPage from '../pages/shopkeeper/ShopkeeperPickupPage';
+import ShopkeeperActiveRentalsPage from '../pages/shopkeeper/ShopkeeperActiveRentalsPage';
+import ShopkeeperReturnsPage from '../pages/shopkeeper/ShopkeeperReturnsPage';
+import ShopkeeperDamageInspectionPage from '../pages/shopkeeper/ShopkeeperDamageInspectionPage';
+import ShopkeeperLateReturnsPage from '../pages/shopkeeper/ShopkeeperLateReturnsPage';
+import ShopkeeperDepositsPage from '../pages/shopkeeper/ShopkeeperDepositsPage';
+import ShopkeeperComplaintsPage from '../pages/shopkeeper/ShopkeeperComplaintsPage';
+import ShopkeeperVehicleHistoryPage from '../pages/shopkeeper/ShopkeeperVehicleHistoryPage';
+import ShopkeeperShopLocationPage from '../pages/shopkeeper/ShopkeeperShopLocationPage';
+import ShopkeeperProfilePage from '../pages/shopkeeper/ShopkeeperProfilePage';
 import ShopkeeperMaintenancePage from '../pages/shopkeeper/ShopkeeperMaintenancePage';
 
 // Admin pages
@@ -92,9 +103,25 @@ export default function AppRoutes() {
         {/* Shopkeeper Protected Routes */}
         <Route element={<ShopkeeperProtectedRoute />}>
           <Route path="/shopkeeper/dashboard" element={<ShopkeeperDashboardPage />} />
+          <Route path="/shopkeeper/vehicles" element={<ShopkeeperVehiclesPage />} />
+          <Route path="/shopkeeper/availability" element={<ShopkeeperAvailabilityPage />} />
           <Route path="/shopkeeper/bookings" element={<ShopkeeperBookingsPage />} />
           <Route path="/shopkeeper/qr-scanner" element={<ShopkeeperQrScannerPage />} />
-          <Route path="/shopkeeper/vehicles" element={<ShopkeeperVehiclesPage />} />
+          <Route path="/shopkeeper/pickup" element={<ShopkeeperPickupPage />} />
+          <Route path="/shopkeeper/pickup/:bookingId" element={<ShopkeeperPickupPage />} />
+          <Route path="/shopkeeper/active-rentals" element={<ShopkeeperActiveRentalsPage />} />
+          <Route path="/shopkeeper/returns" element={<ShopkeeperReturnsPage />} />
+          <Route path="/shopkeeper/damage-inspection" element={<ShopkeeperDamageInspectionPage />} />
+          <Route
+            path="/shopkeeper/damage-inspection/:bookingId"
+            element={<ShopkeeperDamageInspectionPage />}
+          />
+          <Route path="/shopkeeper/late-returns" element={<ShopkeeperLateReturnsPage />} />
+          <Route path="/shopkeeper/deposits" element={<ShopkeeperDepositsPage />} />
+          <Route path="/shopkeeper/complaints" element={<ShopkeeperComplaintsPage />} />
+          <Route path="/shopkeeper/vehicle-history" element={<ShopkeeperVehicleHistoryPage />} />
+          <Route path="/shopkeeper/shop-location" element={<ShopkeeperShopLocationPage />} />
+          <Route path="/shopkeeper/profile" element={<ShopkeeperProfilePage />} />
           <Route path="/shopkeeper/maintenance" element={<ShopkeeperMaintenancePage />} />
         </Route>
 

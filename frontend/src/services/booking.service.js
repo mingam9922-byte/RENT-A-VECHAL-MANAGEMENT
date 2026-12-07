@@ -27,6 +27,17 @@ async function getMyBookings(params = {}) {
   return response.data;
 }
 
+async function getShopkeeperBookings(params = {}) {
+  const cleaned = {};
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      cleaned[key] = value;
+    }
+  });
+  const response = await api.get('/shopkeeper/bookings', { params: cleaned });
+  return response.data;
+}
+
 async function getBookingById(bookingId) {
   const response = await api.get(`/bookings/${bookingId}`);
   return response.data;
@@ -75,6 +86,7 @@ export const bookingService = {
   checkVehicleAvailability,
   createBooking,
   getMyBookings,
+  getShopkeeperBookings,
   getBookingById,
   requestBookingExtension,
   cancelBooking,

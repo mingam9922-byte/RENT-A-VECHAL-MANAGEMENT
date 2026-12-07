@@ -21,9 +21,6 @@ function cleanQueryParams(params = {}) {
   return cleaned;
 }
 
-/**
- * Fetches vehicles from GET /api/vehicles with backend-supported filters, search, sorting, and pagination.
- */
 async function getVehicles(params = {}) {
   const response = await api.get('/vehicles', {
     params: cleanQueryParams({
@@ -42,44 +39,110 @@ async function getVehicles(params = {}) {
   return response.data;
 }
 
-/**
- * Convenience wrapper returning currently available vehicles via GET /api/vehicles.
- */
 async function getAvailableVehicles(params = {}) {
-  return getVehicles({
-    ...params,
-    status: 'AVAILABLE',
-  });
+  return getVehicles({ ...params, status: 'AVAILABLE' });
 }
 
-/**
- * Convenience wrapper forwarding keyword search to GET /api/vehicles?search=...
- */
 async function searchVehicles(searchTerm, params = {}) {
-  return getVehicles({
-    ...params,
-    search: searchTerm,
-  });
+  return getVehicles({ ...params, search: searchTerm });
 }
 
-/**
- * Fetches full details for a single vehicle from GET /api/vehicles/:id.
- */
 async function getVehicleById(vehicleId) {
   const response = await api.get(`/vehicles/${vehicleId}`);
   return response.data;
 }
 
-/**
- * Checks date-range availability via GET /api/vehicles/:id/availability when dates are supplied.
- */
 async function checkVehicleAvailability(vehicleId, { pickupDateTime, returnDateTime }) {
   const response = await api.get(`/vehicles/${vehicleId}/availability`, {
-    params: {
-      pickupDateTime,
-      returnDateTime,
-    },
+    params: { pickupDateTime, returnDateTime },
   });
+  return response.data;
+}
+
+// --- Shopkeeper Fleet Management Endpoints ---
+
+async function getShopkeeperVehicles(params = {}) {
+  const response = await api.get('/shopkeeper/vehicles', {
+    params: cleanQueryParams({
+      page: params.page,
+      limit: params.limit,
+      search: params.search,
+      vehicleType: params.vehicleType,
+      fuelType: params.fuelType,
+      status: params.status,
+      minPrice: params.minPrice,
+      maxPrice: params.maxPrice,
+      sortBy: params.sortBy,
+      sortOrder: params.sortOrder,
+    }),
+  });
+  return response.data;
+}
+
+async function getShopkeeperVehicleById(vehicleId) {
+  const response = await api.get(`/shopkeeper/vehicles/${vehicleId}`);
+  return response.data;
+}
+
+function buildVehicleFormData(payload, imageFiles = []) {
+  const formData = new FormData();
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      formData.append(key, String(value));
+    }
+  });
+  if (Array.isArray(imageFiles)) {
+    imageFiles.forEach((file) => {
+      formData.append('images', file);
+    });
+  }
+  return formData;
+}
+
+async function createVehicle(payload, imageFiles = []) {
+  const formData = buildVehicleFormData(payload, imageFiles);
+  const response = await api.post('/shopkeeper/vehicles', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
+async function updateVehicle(vehicleId, payload, imageFiles = []) {
+  const formData = buildVehicleFormData(payload, imageFiles);
+  const response = await api.put(`/shopkeeper/vehicles/${vehicleId}`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
+async function uploadVehicleImages(vehicleId, imageFiles = []) {
+  const formData = new FormData();
+  imageFiles.forEach((file) => {
+    formData.append('images', file);
+  });
+  const response = await api.post(`/shopkeeper/vehicles/${vehicleId}/images`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+}
+
+async function updateVehicleStatus(vehicleId, status) {
+  const response = await api.patch(`/shopkeeper/vehicles/${vehicleId}/status`, { status });
+  return response.data;
+}
+
+async function deleteVehicle(vehicleId) {
+  const response = await api.delete(`/shopkeeper/vehicles/${vehicleId}`);
+  return response.data;
+}
+
+async function updateVehicleMaintenance(vehicleId, payload) {
+  const response = await api.patch(`/shopkeeper/vehicles/${vehicleId}/maintenance`, payload);
+  return response.data;
+}
+
+async function getVehicleMaintenanceHistory(vehicleId) {
+  const response = await api.get(`/shopkeeper/vehicles/${vehicleId}/maintenance`);
   return response.data;
 }
 
@@ -90,6 +153,15 @@ export const vehicleService = {
   getVehicleById,
   checkVehicleAvailability,
   resolveVehicleImageUrl,
+  getShopkeeperVehicles,
+  getShopkeeperVehicleById,
+  createVehicle,
+  updateVehicle,
+  uploadVehicleImages,
+  updateVehicleStatus,
+  deleteVehicle,
+  updateVehicleMaintenance,
+  getVehicleMaintenanceHistory,
 };
 
 export default vehicleService;
