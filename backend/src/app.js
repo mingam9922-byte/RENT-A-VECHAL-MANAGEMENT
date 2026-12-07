@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 const env = require('./config/environment');
 const apiRoutes = require('./routes');
+const { captureWebhookRawBody } = require('./middleware/payment-webhook.middleware');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -14,6 +15,9 @@ app.use(
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   })
 );
+
+// Capture raw request body for payment webhook signature verification before JSON parsing
+app.use('/api/payments/webhook', captureWebhookRawBody);
 
 // Parse incoming JSON and URL-encoded request bodies
 app.use(express.json({ limit: '1mb' }));

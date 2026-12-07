@@ -7,9 +7,17 @@ const {
   listVehiclesQuerySchema,
 } = require('../validators/vehicle.validator');
 const { adminBookingsQuerySchema } = require('../validators/booking.validator');
+const {
+  adminPaymentsQuerySchema,
+  adminRefundsQuerySchema,
+  adminDepositsQuerySchema,
+} = require('../validators/payment.validator');
 const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
 const bookingController = require('../controllers/booking.controller');
+const paymentController = require('../controllers/payment.controller');
+const refundController = require('../controllers/refund.controller');
+const depositController = require('../controllers/deposit.controller');
 
 const router = express.Router();
 
@@ -40,6 +48,31 @@ router.get(
   roleMiddleware('ADMIN'),
   validateQuery(adminBookingsQuerySchema),
   bookingController.listAdminBookings
+);
+
+// Step 5 admin payment, refund, and deposit monitoring routes
+router.get(
+  '/payments',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(adminPaymentsQuerySchema),
+  paymentController.listAdminPayments
+);
+
+router.get(
+  '/refunds',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(adminRefundsQuerySchema),
+  refundController.listAdminRefunds
+);
+
+router.get(
+  '/deposits',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(adminDepositsQuerySchema),
+  depositController.listAdminDeposits
 );
 
 module.exports = router;

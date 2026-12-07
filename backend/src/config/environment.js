@@ -7,6 +7,50 @@ dotenv.config({
 });
 
 const ALLOWED_NODE_ENVS = new Set(['development', 'test', 'production']);
+const ALLOWED_GST_REFUND_POLICIES = new Set(['PROPORTIONAL', 'FULL', 'NONE']);
+
+/**
+ * Parses a boolean environment variable.
+ *
+ * @param {string|undefined} rawValue
+ * @param {boolean} defaultValue
+ * @returns {boolean}
+ */
+function parseBoolean(rawValue, defaultValue) {
+  if (rawValue === undefined || rawValue === '') {
+    return defaultValue;
+  }
+  const normalized = rawValue.trim().toLowerCase();
+  if (normalized === 'true' || normalized === '1') return true;
+  if (normalized === 'false' || normalized === '0') return false;
+  return defaultValue;
+}
+
+/**
+ * Parses a percentage string (e.g. "18" or "12.5") into integer basis points (1800 or 1250)
+ * without floating-point rounding drift.
+ *
+ * @param {string|undefined} rawValue
+ * @param {number} defaultPercent
+ * @param {string} name
+ * @returns {number}
+ */
+function parsePercentToBps(rawValue, defaultPercent, name) {
+  const str = rawValue === undefined || rawValue === '' ? String(defaultPercent) : String(rawValue).trim();
+  const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(str);
+  if (!match) {
+    throw new Error(`Invalid ${name} environment variable: expected percentage between 0 and 100.`);
+  }
+
+  const whole = Number(match[1]);
+  const frac = (match[2] || '').padEnd(2, '0');
+  const bps = whole * 100 + Number(frac);
+  if (bps < 0 || bps > 10000) {
+    throw new Error(`Invalid ${name} environment variable: must be between 0 and 100.`);
+  }
+
+  return bps;
+}
 
 /**
  * Validates and parses a positive integer environment variable.
@@ -152,6 +196,31 @@ function loadEnvironment() {
     180
   );
 
+  const paymentGateway = (process.env.PAYMENT_GATEWAY || 'RAZORPAY').trim().toUpperCase();
+  const paymentCurrency = (process.env.PAYMENT_CURRENCY || 'INR').trim().toUpperCase();
+  const razorpayKeyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  const razorpayKeySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
+  const razorpayWebhookSecret = (process.env.RAZORPAY_WEBHOOK_SECRET || '').trim();
+
+  const gstEnabled = parseBoolean(process.env.GST_ENABLED, true);
+  const gstRateBps = parsePercentToBps(process.env.GST_RATE_PERCENT, 18, 'GST_RATE_PERCENT');
+  const gstApplyOnDeposit = parseBoolean(process.env.GST_APPLY_ON_DEPOSIT, false);
+  const cancellationRentalRefundBps = parsePercentToBps(
+    process.env.CANCELLATION_RENTAL_REFUND_PERCENT,
+    100,
+    'CANCELLATION_RENTAL_REFUND_PERCENT'
+  );
+  const cancellationGstRefundPolicy = (
+    process.env.CANCELLATION_GST_REFUND_POLICY || 'PROPORTIONAL'
+  )
+    .trim()
+    .toUpperCase();
+  if (!ALLOWED_GST_REFUND_POLICIES.has(cancellationGstRefundPolicy)) {
+    throw new Error(
+      'Invalid CANCELLATION_GST_REFUND_POLICY: expected PROPORTIONAL, FULL, or NONE.'
+    );
+  }
+
   return Object.freeze({
     port,
     nodeEnv,
@@ -178,6 +247,21 @@ function loadEnvironment() {
     bookingReservationExpiryMinutes,
     bookingExpiryJobIntervalSeconds,
     bookingTurnoverBufferMinutes,
+    payment: Object.freeze({
+      gatewayName: paymentGateway,
+      currency: paymentCurrency,
+      razorpayKeyId,
+      razorpayKeySecret,
+      razorpayWebhookSecret,
+    }),
+    tax: Object.freeze({
+      gstEnabled,
+      gstRateBps,
+      gstRatePercent: Number((gstRateBps / 100).toFixed(2)),
+      gstApplyOnDeposit,
+      cancellationRentalRefundBps,
+      cancellationGstRefundPolicy,
+    }),
   });
 }
 

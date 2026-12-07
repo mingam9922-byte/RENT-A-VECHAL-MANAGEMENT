@@ -12,7 +12,13 @@ function sanitizeSensitiveText(text) {
 
   let sanitized = text;
 
-  const secretEnvKeys = ['DATABASE_URL', 'JWT_SECRET', 'EMAIL_PASS'];
+  const secretEnvKeys = [
+    'DATABASE_URL',
+    'JWT_SECRET',
+    'EMAIL_PASS',
+    'RAZORPAY_KEY_SECRET',
+    'RAZORPAY_WEBHOOK_SECRET',
+  ];
   for (const key of secretEnvKeys) {
     const val = process.env[key];
     if (val && val.length > 0) {

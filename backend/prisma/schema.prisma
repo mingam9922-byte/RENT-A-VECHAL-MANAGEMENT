@@ -2,6 +2,7 @@
 // Step 2: Authentication & User Management models
 // Step 3: Vehicle Management & Maintenance models
 // Step 4: Booking & Availability Management models
+// Step 5: Payment, GST, Security Deposit, Refund & Audit models
 
 generator client {
   provider = "prisma-client-js"
@@ -59,6 +60,7 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUND_PENDING
+  PARTIALLY_REFUNDED
   REFUNDED
 }
 
@@ -69,20 +71,52 @@ enum ExtensionStatus {
   EXPIRED
 }
 
-model User {
-  id              Int        @id @default(autoincrement())
-  fullName        String     @db.VarChar(120)
-  email           String     @unique @db.VarChar(255)
-  phone           String?    @unique @db.VarChar(20)
-  passwordHash    String?    @db.VarChar(255)
-  role            Role       @default(CUSTOMER)
-  isEmailVerified Boolean    @default(false)
-  isActive        Boolean    @default(true)
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+enum PaymentTransactionStatus {
+  CREATED
+  PENDING
+  SUCCESS
+  FAILED
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
 
-  emailOtps       EmailOTP[]
-  bookings        Booking[]
+enum DepositStatus {
+  HELD
+  REFUND_PENDING
+  PARTIALLY_REFUNDED
+  REFUNDED
+  DEDUCTED
+}
+
+enum RefundStatus {
+  INITIATED
+  PROCESSING
+  SUCCESS
+  FAILED
+}
+
+enum RefundType {
+  CANCELLATION
+  DEPOSIT_RELEASE
+}
+
+model User {
+  id               Int               @id @default(autoincrement())
+  fullName         String            @db.VarChar(120)
+  email            String            @unique @db.VarChar(255)
+  phone            String?           @unique @db.VarChar(20)
+  passwordHash     String?           @db.VarChar(255)
+  role             Role              @default(CUSTOMER)
+  isEmailVerified  Boolean           @default(false)
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  emailOtps        EmailOTP[]
+  bookings         Booking[]
+  payments         Payment[]
+  securityDeposits SecurityDeposit[]
 
   @@index([role])
   @@index([isActive])
@@ -188,6 +222,9 @@ model Booking {
   customer             User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
   vehicle              Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
   extensions           BookingExtension[]
+  payments             Payment[]
+  securityDeposit      SecurityDeposit?
+  refunds              Refund[]
 
   @@index([vehicleId, bookingStatus, pickupDateTime, returnDateTime])
   @@index([bookingStatus, reservationExpiresAt])
@@ -208,4 +245,107 @@ model BookingExtension {
   booking                 Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
 
   @@index([bookingId, status])
+}
+
+model Payment {
+  id               Int                      @id @default(autoincrement())
+  bookingId        Int
+  customerId       Int
+  paymentReference String                   @unique @db.VarChar(64)
+  gatewayOrderId   String?                  @unique @db.VarChar(120)
+  gatewayPaymentId String?                  @unique @db.VarChar(120)
+  rentalAmount     Decimal                  @db.Decimal(10, 2)
+  gstAmount        Decimal                  @db.Decimal(10, 2)
+  depositAmount    Decimal                  @db.Decimal(10, 2)
+  totalAmount      Decimal                  @db.Decimal(10, 2)
+  gstRatePercent   Decimal                  @db.Decimal(5, 2)
+  currency         String                   @default("INR") @db.VarChar(10)
+  paymentStatus    PaymentTransactionStatus @default(CREATED)
+  gatewayName      String                   @default("RAZORPAY") @db.VarChar(40)
+  paidAt           DateTime?
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
+
+  booking          Booking                  @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer         User                     @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  refunds          Refund[]
+
+  @@index([bookingId, paymentStatus])
+  @@index([customerId, createdAt])
+  @@index([paymentStatus])
+}
+
+model SecurityDeposit {
+  id               Int           @id @default(autoincrement())
+  bookingId        Int           @unique
+  customerId       Int
+  originalAmount   Decimal       @db.Decimal(10, 2)
+  deductedAmount   Decimal       @default(0) @db.Decimal(10, 2)
+  refundableAmount Decimal       @db.Decimal(10, 2)
+  depositStatus    DepositStatus @default(HELD)
+  releasedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  booking          Booking       @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer         User          @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, depositStatus])
+  @@index([depositStatus])
+}
+
+model Refund {
+  id                  Int          @id @default(autoincrement())
+  paymentId           Int
+  bookingId           Int
+  refundReference     String       @unique @db.VarChar(64)
+  gatewayRefundId     String?      @unique @db.VarChar(120)
+  rentalRefundAmount  Decimal      @db.Decimal(10, 2)
+  gstAdjustmentAmount Decimal      @db.Decimal(10, 2)
+  depositRefundAmount Decimal      @db.Decimal(10, 2)
+  totalRefundAmount   Decimal      @db.Decimal(10, 2)
+  refundReason        String       @db.VarChar(255)
+  refundType          RefundType
+  refundStatus        RefundStatus @default(INITIATED)
+  failureReason       String?      @db.VarChar(500)
+  processedAt         DateTime?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  payment             Payment      @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  booking             Booking      @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId, refundStatus])
+  @@index([bookingId, refundStatus])
+  @@index([refundStatus])
+}
+
+model WebhookEvent {
+  id          Int      @id @default(autoincrement())
+  gatewayName String   @db.VarChar(40)
+  eventId     String   @unique @db.VarChar(150)
+  eventType   String   @db.VarChar(100)
+  payloadHash String   @db.VarChar(64)
+  status      String   @default("PROCESSED") @db.VarChar(30)
+  processedAt DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([eventType])
+}
+
+model FinancialAuditLog {
+  id          Int      @id @default(autoincrement())
+  actorUserId Int?
+  actorRole   String?  @db.VarChar(30)
+  action      String   @db.VarChar(80)
+  entityType  String   @db.VarChar(40)
+  entityId    Int
+  bookingId   Int?
+  amount      Decimal? @db.Decimal(10, 2)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([bookingId])
+  @@index([entityType, entityId])
+  @@index([action])
 }
