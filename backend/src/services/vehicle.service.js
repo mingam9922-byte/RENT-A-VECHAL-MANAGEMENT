@@ -425,6 +425,7 @@ async function deleteVehicle(vehicleId) {
       _count: {
         select: {
           maintenances: true,
+          bookings: true,
         },
       },
     },
@@ -434,7 +435,7 @@ async function deleteVehicle(vehicleId) {
     throw new AppError('Vehicle not found', 404);
   }
 
-  if (existing._count.maintenances > 0) {
+  if (existing._count.maintenances > 0 || existing._count.bookings > 0) {
     await prisma.vehicle.update({
       where: { id: vehicleId },
       data: {

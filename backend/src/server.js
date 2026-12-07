@@ -2,6 +2,10 @@ const env = require('./config/environment');
 const app = require('./app');
 const { connectDatabase, disconnectDatabase } = require('./config/database');
 const { sanitizeSensitiveText } = require('./utils/sanitize');
+const {
+  startBookingExpiryJob,
+  stopBookingExpiryJob,
+} = require('./jobs/expire-pending-bookings');
 
 let server;
 
@@ -15,6 +19,7 @@ async function shutdown(signal, exitCode = 0) {
   console.log(`[Server] Received ${signal}. Shutting down gracefully...`);
 
   try {
+    stopBookingExpiryJob();
     if (server) {
       await new Promise((resolve) => {
         server.close(() => resolve());
@@ -36,6 +41,8 @@ async function startServer() {
   try {
     await connectDatabase();
     console.log('[Database] MySQL connection established via Prisma.');
+
+    startBookingExpiryJob();
 
     server = app.listen(env.port, () => {
       console.log(

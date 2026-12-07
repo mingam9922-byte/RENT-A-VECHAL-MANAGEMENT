@@ -1,6 +1,7 @@
 // Prisma schema for Rent a Vehicle Management System
 // Step 2: Authentication & User Management models
 // Step 3: Vehicle Management & Maintenance models
+// Step 4: Booking & Availability Management models
 
 generator client {
   provider = "prisma-client-js"
@@ -44,6 +45,30 @@ enum MaintenanceStatus {
   COMPLETED
 }
 
+enum BookingStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+  FAILED
+  REFUND_PENDING
+  REFUNDED
+}
+
+enum ExtensionStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  REJECTED
+  EXPIRED
+}
+
 model User {
   id              Int        @id @default(autoincrement())
   fullName        String     @db.VarChar(120)
@@ -57,6 +82,7 @@ model User {
   updatedAt       DateTime   @updatedAt
 
   emailOtps       EmailOTP[]
+  bookings        Booking[]
 
   @@index([role])
   @@index([isActive])
@@ -101,6 +127,7 @@ model Vehicle {
 
   images                 VehicleImage[]
   maintenances           VehicleMaintenance[]
+  bookings               Booking[]
 
   @@index([vehicleType, status])
   @@index([fuelType])
@@ -137,4 +164,48 @@ model VehicleMaintenance {
 
   @@index([vehicleId, status])
   @@index([startDate])
+}
+
+model Booking {
+  id                   Int                @id @default(autoincrement())
+  bookingNumber        String             @unique @db.VarChar(40)
+  customerId           Int
+  vehicleId            Int
+  pickupDateTime       DateTime
+  returnDateTime       DateTime
+  actualPickupDateTime DateTime?
+  actualReturnDateTime DateTime?
+  rentalPriceSnapshot  Decimal            @db.Decimal(10, 2)
+  rentalDuration       RentalDuration
+  bookingStatus        BookingStatus      @default(PENDING_PAYMENT)
+  paymentStatus        PaymentStatus      @default(UNPAID)
+  reservationExpiresAt DateTime?
+  cancelledAt          DateTime?
+  cancellationReason   String?            @db.VarChar(500)
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  customer             User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  vehicle              Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  extensions           BookingExtension[]
+
+  @@index([vehicleId, bookingStatus, pickupDateTime, returnDateTime])
+  @@index([bookingStatus, reservationExpiresAt])
+  @@index([customerId, createdAt])
+  @@index([pickupDateTime])
+}
+
+model BookingExtension {
+  id                      Int             @id @default(autoincrement())
+  bookingId               Int
+  oldReturnDateTime       DateTime
+  requestedReturnDateTime DateTime
+  additionalRentalAmount  Decimal         @db.Decimal(10, 2)
+  status                  ExtensionStatus @default(PENDING_PAYMENT)
+  createdAt               DateTime        @default(now())
+  updatedAt               DateTime        @updatedAt
+
+  booking                 Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, status])
 }

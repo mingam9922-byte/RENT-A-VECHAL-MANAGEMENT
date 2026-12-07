@@ -6,8 +6,11 @@ const {
   listVehiclesQuerySchema,
 } = require('../validators/vehicle.validator');
 const vehicleController = require('../controllers/vehicle.controller');
+const availabilityRoutes = require('./availability.routes');
 
 const router = express.Router();
+
+router.use('/:id/availability', availabilityRoutes);
 
 router.get(
   '/',

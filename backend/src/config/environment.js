@@ -129,6 +129,29 @@ function loadEnvironment() {
   );
   const bcryptSaltRounds = parsePositiveInt(process.env.BCRYPT_SALT_ROUNDS, 10, 'BCRYPT_SALT_ROUNDS', 8, 14);
 
+  const shopTimezone = (process.env.SHOP_TIMEZONE || 'Asia/Kolkata').trim();
+  const bookingReservationExpiryMinutes = parsePositiveInt(
+    process.env.BOOKING_RESERVATION_EXPIRY_MINUTES,
+    10,
+    'BOOKING_RESERVATION_EXPIRY_MINUTES',
+    1,
+    120
+  );
+  const bookingExpiryJobIntervalSeconds = parsePositiveInt(
+    process.env.BOOKING_EXPIRY_JOB_INTERVAL_SECONDS,
+    30,
+    'BOOKING_EXPIRY_JOB_INTERVAL_SECONDS',
+    5,
+    3600
+  );
+  const bookingTurnoverBufferMinutes = parsePositiveInt(
+    process.env.BOOKING_TURNOVER_BUFFER_MINUTES,
+    0,
+    'BOOKING_TURNOVER_BUFFER_MINUTES',
+    0,
+    180
+  );
+
   return Object.freeze({
     port,
     nodeEnv,
@@ -151,6 +174,10 @@ function loadEnvironment() {
     otpExpiryMinutes,
     otpResendCooldownSeconds,
     bcryptSaltRounds,
+    shopTimezone,
+    bookingReservationExpiryMinutes,
+    bookingExpiryJobIntervalSeconds,
+    bookingTurnoverBufferMinutes,
   });
 }
 

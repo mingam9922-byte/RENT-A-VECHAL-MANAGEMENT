@@ -6,8 +6,10 @@ const {
   vehicleIdParamSchema,
   listVehiclesQuerySchema,
 } = require('../validators/vehicle.validator');
+const { adminBookingsQuerySchema } = require('../validators/booking.validator');
 const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
+const bookingController = require('../controllers/booking.controller');
 
 const router = express.Router();
 
@@ -29,6 +31,15 @@ router.get(
   roleMiddleware('ADMIN'),
   validateParams(vehicleIdParamSchema),
   vehicleController.getVehicleById
+);
+
+// Step 4 admin booking monitoring route
+router.get(
+  '/bookings',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateQuery(adminBookingsQuerySchema),
+  bookingController.listAdminBookings
 );
 
 module.exports = router;

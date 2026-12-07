@@ -14,8 +14,10 @@ const {
   vehicleIdParamSchema,
   listVehiclesQuerySchema,
 } = require('../validators/vehicle.validator');
+const { shopkeeperBookingsQuerySchema } = require('../validators/booking.validator');
 const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
+const bookingController = require('../controllers/booking.controller');
 const maintenanceRoutes = require('./maintenance.routes');
 
 const router = express.Router();
@@ -86,5 +88,14 @@ router.delete(
 );
 
 router.use('/vehicles', maintenanceRoutes);
+
+// Step 4 shopkeeper booking views (read-only; cannot alter payment data)
+router.get(
+  '/bookings',
+  authMiddleware,
+  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  validateQuery(shopkeeperBookingsQuerySchema),
+  bookingController.listShopkeeperBookings
+);
 
 module.exports = router;
