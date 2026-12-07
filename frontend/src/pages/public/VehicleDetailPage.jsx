@@ -77,8 +77,7 @@ export default function VehicleDetailPage() {
     if (!vehicle || vehicle.status !== VEHICLE_STATUSES.AVAILABLE) return;
 
     const bookingTarget = {
-      pathname: '/customer/bookings',
-      search: `?vehicleId=${vehicle.id}`,
+      pathname: `/booking/${vehicle.id}`,
     };
 
     if (!isAuthenticated) {
@@ -92,7 +91,7 @@ export default function VehicleDetailPage() {
     }
 
     if (role === ROLES.CUSTOMER) {
-      navigate(`${bookingTarget.pathname}${bookingTarget.search}`, {
+      navigate(bookingTarget.pathname, {
         state: { selectedVehicle: vehicle },
       });
     }

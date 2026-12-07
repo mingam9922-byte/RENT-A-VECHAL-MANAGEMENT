@@ -89,7 +89,10 @@ export default function LoginCard({
       const defaultRoute = ROLE_HOME_ROUTES[authenticatedUser.role] || '/';
       const canReturnToPrevious =
         fromPath &&
-        ((authenticatedUser.role === ROLES.CUSTOMER && fromPath.startsWith('/customer')) ||
+        ((authenticatedUser.role === ROLES.CUSTOMER &&
+          (fromPath.startsWith('/customer') ||
+            fromPath.startsWith('/booking') ||
+            fromPath.startsWith('/checkout'))) ||
           (authenticatedUser.role === ROLES.SHOPKEEPER && fromPath.startsWith('/shopkeeper')) ||
           (authenticatedUser.role === ROLES.ADMIN && fromPath.startsWith('/admin')));
 

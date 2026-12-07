@@ -24,6 +24,9 @@ import CustomerBookingsPage from '../pages/customer/CustomerBookingsPage';
 import CustomerProfilePage from '../pages/customer/CustomerProfilePage';
 import CustomerHistoryPage from '../pages/customer/CustomerHistoryPage';
 import CustomerSupportPage from '../pages/customer/CustomerSupportPage';
+import BookingPage from '../pages/customer/BookingPage';
+import CheckoutPage from '../pages/customer/CheckoutPage';
+import BookingConfirmationPage from '../pages/customer/BookingConfirmationPage';
 
 // Shopkeeper pages
 import ShopkeeperDashboardPage from '../pages/shopkeeper/ShopkeeperDashboardPage';
@@ -66,6 +69,9 @@ export default function AppRoutes() {
 
         {/* Customer Protected Routes */}
         <Route element={<CustomerProtectedRoute />}>
+          <Route path="/booking/:vehicleId" element={<BookingPage />} />
+          <Route path="/checkout/:bookingId" element={<CheckoutPage />} />
+          <Route path="/booking/confirmation/:bookingId" element={<BookingConfirmationPage />} />
           <Route path="/customer/dashboard" element={<CustomerDashboardPage />} />
           <Route path="/customer/bookings" element={<CustomerBookingsPage />} />
           <Route path="/customer/profile" element={<CustomerProfilePage />} />
