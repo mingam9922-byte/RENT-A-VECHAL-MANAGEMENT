@@ -1,0 +1,91 @@
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import ProtectedRoute from './ProtectedRoute';
+import { ROLES } from '../utils/constants';
+
+// Public pages
+import HomePage from '../pages/public/HomePage';
+import VehiclesPage from '../pages/public/VehiclesPage';
+import VehicleDetailPage from '../pages/public/VehicleDetailPage';
+
+// Auth pages
+import LoginPage from '../pages/auth/LoginPage';
+import RegisterPage from '../pages/auth/RegisterPage';
+import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
+
+// Customer pages
+import CustomerDashboardPage from '../pages/customer/CustomerDashboardPage';
+import CustomerBookingsPage from '../pages/customer/CustomerBookingsPage';
+import CustomerProfilePage from '../pages/customer/CustomerProfilePage';
+import CustomerHistoryPage from '../pages/customer/CustomerHistoryPage';
+import CustomerSupportPage from '../pages/customer/CustomerSupportPage';
+
+// Shopkeeper pages
+import ShopkeeperDashboardPage from '../pages/shopkeeper/ShopkeeperDashboardPage';
+import ShopkeeperBookingsPage from '../pages/shopkeeper/ShopkeeperBookingsPage';
+import ShopkeeperQrScannerPage from '../pages/shopkeeper/ShopkeeperQrScannerPage';
+import ShopkeeperVehiclesPage from '../pages/shopkeeper/ShopkeeperVehiclesPage';
+import ShopkeeperMaintenancePage from '../pages/shopkeeper/ShopkeeperMaintenancePage';
+
+// Admin pages
+import AdminDashboardPage from '../pages/admin/AdminDashboardPage';
+import AdminCustomersPage from '../pages/admin/AdminCustomersPage';
+import AdminVehiclesPage from '../pages/admin/AdminVehiclesPage';
+import AdminBookingsPage from '../pages/admin/AdminBookingsPage';
+import AdminPaymentsPage from '../pages/admin/AdminPaymentsPage';
+import AdminComplaintsPage from '../pages/admin/AdminComplaintsPage';
+import AdminReportsPage from '../pages/admin/AdminReportsPage';
+import AdminSettingsPage from '../pages/admin/AdminSettingsPage';
+
+// Utility pages
+import UnauthorizedPage from '../pages/UnauthorizedPage';
+import NotFoundPage from '../pages/NotFoundPage';
+
+export default function AppRoutes() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/vehicles" element={<VehiclesPage />} />
+        <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+        {/* Customer Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]} />}>
+          <Route path="/customer/dashboard" element={<CustomerDashboardPage />} />
+          <Route path="/customer/bookings" element={<CustomerBookingsPage />} />
+          <Route path="/customer/profile" element={<CustomerProfilePage />} />
+          <Route path="/customer/history" element={<CustomerHistoryPage />} />
+          <Route path="/customer/support" element={<CustomerSupportPage />} />
+        </Route>
+
+        {/* Shopkeeper Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={[ROLES.SHOPKEEPER]} />}>
+          <Route path="/shopkeeper/dashboard" element={<ShopkeeperDashboardPage />} />
+          <Route path="/shopkeeper/bookings" element={<ShopkeeperBookingsPage />} />
+          <Route path="/shopkeeper/qr-scanner" element={<ShopkeeperQrScannerPage />} />
+          <Route path="/shopkeeper/vehicles" element={<ShopkeeperVehiclesPage />} />
+          <Route path="/shopkeeper/maintenance" element={<ShopkeeperMaintenancePage />} />
+        </Route>
+
+        {/* Admin Protected Routes */}
+        <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
+          <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
+          <Route path="/admin/customers" element={<AdminCustomersPage />} />
+          <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />
+          <Route path="/admin/bookings" element={<AdminBookingsPage />} />
+          <Route path="/admin/payments" element={<AdminPaymentsPage />} />
+          <Route path="/admin/complaints" element={<AdminComplaintsPage />} />
+          <Route path="/admin/reports" element={<AdminReportsPage />} />
+          <Route path="/admin/settings" element={<AdminSettingsPage />} />
+        </Route>
+
+        {/* Fallback */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

@@ -1,0 +1,48 @@
+/*
+ * Official 4-Colour Design System + Editorial Typography & Spacing Tokens
+ * Follows the project colour specification paired with editorial layout & radii patterns.
+ */
+:root {
+  /* Official 4-colour palette */
+  --color-primary: #C96A4D;        /* Peach / Terracotta: Primary CTA buttons, highlights, active accents */
+  --color-primary-hover: #B55A3E;  /* Accessible hover shade derived from primary */
+  --color-primary-soft: #F7ECE8;   /* Soft tint for primary badges/alerts */
+
+  --color-secondary: #6E99B0;      /* Dusty Blue: Info badges, charts, subtle visual accents */
+  --color-secondary-hover: #5C859C;
+  --color-secondary-soft: #EDF3F6;
+
+  --color-warm-grey: #D8D5CF;      /* Warm Grey: Card surfaces, placeholders, subtle dividers */
+
+  --color-olive: #55521F;          /* Deep Olive: Success, dark accent, status indicators, secondary badges */
+  --color-olive-soft: #F0EFE6;
+
+  /* Supporting neutral colours */
+  --color-background: #F7F5F1;     /* Soft Cream */
+  --color-surface: #FFFFFF;        /* White */
+  --color-text-dark: #242424;      /* Dark Text */
+  --color-text-muted: #686760;     /* Muted Text */
+  --color-border: #E6E2DB;         /* Light Border */
+
+  /* Typography */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+
+  /* Spacing scale (8px unit) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+
+  /* Layout */
+  --container-max: 1200px;
+}
