@@ -85,6 +85,7 @@ export default function LoginCard({
       });
 
       const fromPath = location.state?.from?.pathname;
+      const fromSearch = location.state?.from?.search || '';
       const defaultRoute = ROLE_HOME_ROUTES[authenticatedUser.role] || '/';
       const canReturnToPrevious =
         fromPath &&
@@ -92,7 +93,12 @@ export default function LoginCard({
           (authenticatedUser.role === ROLES.SHOPKEEPER && fromPath.startsWith('/shopkeeper')) ||
           (authenticatedUser.role === ROLES.ADMIN && fromPath.startsWith('/admin')));
 
-      navigate(canReturnToPrevious ? fromPath : defaultRoute, { replace: true });
+      navigate(canReturnToPrevious ? `${fromPath}${fromSearch}` : defaultRoute, {
+        replace: true,
+        state: location.state?.selectedVehicle
+          ? { selectedVehicle: location.state.selectedVehicle }
+          : undefined,
+      });
     } catch (error) {
       const message = extractApiErrorMessage(error, 'Unable to sign in. Please try again.');
       setApiError(message);

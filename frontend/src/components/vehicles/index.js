@@ -1,3 +1,11 @@
-export { default as VehicleCard } from './VehicleCard';
-export { default as VehicleImage } from './VehicleImage';
+export { default as AvailabilityBadge } from './AvailabilityBadge';
 export { default as VehicleStatus } from './VehicleStatus';
+export { default as VehicleImage } from './VehicleImage';
+export { default as VehicleCard } from './VehicleCard';
+export { default as VehicleGrid } from './VehicleGrid';
+export { default as VehicleSearch } from './VehicleSearch';
+export { default as VehicleFilters } from './VehicleFilters';
+export { default as VehicleSort } from './VehicleSort';
+export { default as VehicleGallery } from './VehicleGallery';
+export { default as VehicleSpecifications } from './VehicleSpecifications';
+export { default as FeaturedVehicles } from './FeaturedVehicles';

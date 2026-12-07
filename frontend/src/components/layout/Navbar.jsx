@@ -24,6 +24,9 @@ export default function Navbar() {
       isActive ? 'text-primary' : 'text-text-muted hover:text-text-dark',
     ].join(' ');
 
+  const hashLinkClass =
+    'text-sm font-medium text-text-muted transition-colors duration-150 hover:text-text-dark';
+
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-sm">
       <div className="editorial-container flex h-16 items-center justify-between gap-4">
@@ -37,13 +40,19 @@ export default function Navbar() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary navigation">
           <NavLink to="/" end className={navLinkClass}>
             Home
           </NavLink>
           <NavLink to="/vehicles" className={navLinkClass}>
-            Browse Vehicles
+            Explore Vehicles
           </NavLink>
+          <Link to="/#about" className={hashLinkClass}>
+            About Us
+          </Link>
+          <Link to="/#shop-location" className={hashLinkClass}>
+            Contact
+          </Link>
           {isAuthenticated ? (
             <NavLink to={dashboardPath} className={navLinkClass}>
               Dashboard
@@ -56,13 +65,16 @@ export default function Navbar() {
           ) : null}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 lg:flex">
           {isAuthenticated ? (
             <>
-              <span className="inline-flex items-center gap-1.5 text-sm text-text-muted">
+              <Link
+                to={role === ROLES.CUSTOMER ? '/customer/profile' : dashboardPath}
+                className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text-dark"
+              >
                 <UserCircle className="h-4 w-4 text-primary" aria-hidden="true" />
                 {user?.fullName || user?.email || role}
-              </span>
+              </Link>
               <Button variant="outline" size="sm" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" aria-hidden="true" />
                 Sign out
@@ -89,7 +101,7 @@ export default function Navbar() {
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
           aria-label="Toggle navigation menu"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-surface text-text-dark md:hidden"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-surface text-text-dark lg:hidden"
         >
           {mobileOpen ? (
             <X className="h-5 w-5" aria-hidden="true" />
@@ -100,14 +112,24 @@ export default function Navbar() {
       </div>
 
       {mobileOpen ? (
-        <div className="border-t border-border bg-surface px-4 py-4 md:hidden">
+        <div className="border-t border-border bg-surface px-4 py-4 lg:hidden">
           <nav className="flex flex-col gap-3" aria-label="Mobile navigation">
             <NavLink to="/" end onClick={() => setMobileOpen(false)} className={navLinkClass}>
               Home
             </NavLink>
             <NavLink to="/vehicles" onClick={() => setMobileOpen(false)} className={navLinkClass}>
-              Browse Vehicles
+              Explore Vehicles
             </NavLink>
+            <Link to="/#about" onClick={() => setMobileOpen(false)} className={hashLinkClass}>
+              About Us
+            </Link>
+            <Link
+              to="/#shop-location"
+              onClick={() => setMobileOpen(false)}
+              className={hashLinkClass}
+            >
+              Contact
+            </Link>
             {isAuthenticated ? (
               <>
                 <NavLink

@@ -1,50 +1,52 @@
 import { Link } from 'react-router-dom';
 import { Fuel, ShieldCheck } from 'lucide-react';
-import { formatCurrency, formatEnumLabel } from '../../utils/formatters';
+import {
+  formatCurrency,
+  formatEnumLabel,
+  formatRentalUnit,
+  getVehiclePrimaryImage,
+} from '../../utils/formatters';
 import Button from '../common/Button';
 import VehicleImage from './VehicleImage';
-import VehicleStatus from './VehicleStatus';
+import AvailabilityBadge from './AvailabilityBadge';
 
 export default function VehicleCard({ vehicle, actionHref, actionLabel = 'View Details' }) {
+  if (!vehicle) return null;
+
   const {
     id,
-    name,
+    vehicleName,
     brand,
     model,
     vehicleType,
     fuelType,
-    hourlyRate,
-    dailyRate,
+    rentalPrice,
+    rentalDuration,
     securityDeposit,
     status,
-    imageUrl,
-    isSamplePreview,
-    note,
-  } = vehicle || {};
+  } = vehicle;
 
-  const displayTitle = name || [brand, model].filter(Boolean).join(' ') || 'Two-Wheeler';
-  const targetLink = actionHref || `/vehicles/${id || 'preview'}`;
+  const primaryImage = getVehiclePrimaryImage(vehicle);
+  const displayTitle = vehicleName || [brand, model].filter(Boolean).join(' ') || 'Two-Wheeler';
+  const targetLink = actionHref || `/vehicles/${id}`;
+  const isMaintenance = status === 'MAINTENANCE';
 
   return (
-    <article className="editorial-card flex flex-col justify-between p-4 transition-colors hover:border-warm-grey">
+    <article className="editorial-card group flex flex-col justify-between p-4 transition-colors hover:border-warm-grey">
       <div>
-        <div className="relative">
-          <VehicleImage src={imageUrl} alt={displayTitle} vehicleType={vehicleType} />
-          {isSamplePreview ? (
-            <span className="absolute left-2.5 top-2.5 rounded-sm border border-secondary/40 bg-surface/95 px-2 py-0.5 text-[11px] font-medium text-text-dark">
-              Static Design Preview
-            </span>
-          ) : null}
-        </div>
+        <VehicleImage src={primaryImage} alt={`${brand || ''} ${model || displayTitle}`.trim()} vehicleType={vehicleType} />
 
         <div className="mt-4 flex items-start justify-between gap-2">
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
               {formatEnumLabel(vehicleType || 'BIKE')}
+              {brand ? ` · ${brand}` : ''}
             </p>
-            <h3 className="mt-0.5 text-lg font-medium text-text-dark">{displayTitle}</h3>
+            <h3 className="mt-0.5 truncate text-lg font-medium text-text-dark">{displayTitle}</h3>
+            {model ? <p className="truncate text-xs text-text-muted">Model: {model}</p> : null}
           </div>
-          <VehicleStatus status={status} />
+
+          <AvailabilityBadge status={status} className="shrink-0" />
         </div>
 
         <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-text-muted">
@@ -61,23 +63,22 @@ export default function VehicleCard({ vehicle, actionHref, actionLabel = 'View D
             </span>
           ) : null}
         </div>
-
-        {note ? <p className="mt-3 text-xs leading-relaxed text-text-muted">{note}</p> : null}
       </div>
 
       <div className="mt-5 flex items-end justify-between gap-3 border-t border-border pt-4">
         <div>
-          <p className="text-xs text-text-muted">From</p>
+          <p className="text-xs text-text-muted">Rental rate</p>
           <p className="text-base font-medium text-text-dark">
-            {formatCurrency(dailyRate ?? hourlyRate ?? 0)}
+            {formatCurrency(rentalPrice)}
             <span className="text-xs font-normal text-text-muted">
-              {dailyRate ? ' / day' : ' / hr'}
+              {' '}
+              / {formatRentalUnit(rentalDuration)}
             </span>
           </p>
         </div>
 
         <Link to={targetLink}>
-          <Button variant={isSamplePreview ? 'outline' : 'primary'} size="sm">
+          <Button variant={isMaintenance ? 'outline' : 'primary'} size="sm">
             {actionLabel}
           </Button>
         </Link>

@@ -1,7 +1,12 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Bike } from 'lucide-react';
+import Button from '../common/Button';
+import Modal from '../common/Modal';
 
 export default function Footer() {
+  const [activePolicy, setActivePolicy] = useState(null);
+
   return (
     <footer className="border-t border-border bg-surface">
       <div className="editorial-container py-10">
@@ -12,13 +17,13 @@ export default function Footer() {
               <span className="font-serif text-lg">VeloRent</span>
             </div>
             <p className="text-sm leading-relaxed text-text-muted">
-              Single-shop two-wheeler rental platform for curated city scooters and commuter bikes,
-              with transparent deposits and QR-verified handover.
+              Rent a Vehicle Management System for single-shop Indian bikes and scooters, featuring
+              transparent deposits and QR-verified counter pickup.
             </p>
           </div>
 
           <div>
-            <h3 className="mb-3 text-sm font-medium text-text-dark">Explore</h3>
+            <h3 className="mb-3 text-sm font-medium text-text-dark">Quick Links</h3>
             <ul className="space-y-2 text-sm text-text-muted">
               <li>
                 <Link to="/" className="hover:text-text-dark">
@@ -27,20 +32,30 @@ export default function Footer() {
               </li>
               <li>
                 <Link to="/vehicles" className="hover:text-text-dark">
-                  Browse Vehicles
+                  Explore Vehicles
                 </Link>
               </li>
               <li>
-                <Link to="/register" className="hover:text-text-dark">
-                  Customer Registration
+                <Link to="/#how-it-works" className="hover:text-text-dark">
+                  How It Works
+                </Link>
+              </li>
+              <li>
+                <Link to="/#about" className="hover:text-text-dark">
+                  About Us
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="mb-3 text-sm font-medium text-text-dark">Sign-In Portals</h3>
+            <h3 className="mb-3 text-sm font-medium text-text-dark">Customer Support &amp; Portals</h3>
             <ul className="space-y-2 text-sm text-text-muted">
+              <li>
+                <Link to="/customer/support" className="hover:text-text-dark">
+                  Customer Support Portal
+                </Link>
+              </li>
               <li>
                 <Link to="/login" className="hover:text-text-dark">
                   Customer Login
@@ -60,20 +75,74 @@ export default function Footer() {
           </div>
 
           <div>
-            <h3 className="mb-3 text-sm font-medium text-text-dark">Rental Desk</h3>
+            <h3 className="mb-3 text-sm font-medium text-text-dark">Shop Contact &amp; Policies</h3>
             <p className="text-sm leading-relaxed text-text-muted">
-              Daily pickup hours: 8:00 AM – 8:00 PM
-              <br />
-              Single-location city fleet pickup &amp; drop-off.
+              Pickup counter address and Google Maps directions are loaded live in the{' '}
+              <Link to="/#shop-location" className="text-primary hover:underline">
+                Shop Location
+              </Link>{' '}
+              section.
             </p>
+            <div className="mt-3 flex flex-wrap gap-3 text-xs">
+              <button
+                type="button"
+                onClick={() => setActivePolicy('terms')}
+                className="font-medium text-text-dark underline hover:text-primary"
+              >
+                Terms &amp; Conditions
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePolicy('privacy')}
+                className="font-medium text-text-dark underline hover:text-primary"
+              >
+                Privacy Policy
+              </button>
+            </div>
           </div>
         </div>
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-text-muted sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} VeloRent — Rent a Vehicle Management System.</p>
-          <p>Step 2: Authentication &amp; User Management</p>
+          <p>Step 3: Customer Website &amp; Vehicle Browsing</p>
         </div>
       </div>
+
+      <Modal
+        isOpen={Boolean(activePolicy)}
+        onClose={() => setActivePolicy(null)}
+        title={activePolicy === 'terms' ? 'Terms & Conditions' : 'Privacy Policy'}
+        footer={
+          <Button variant="primary" size="sm" onClick={() => setActivePolicy(null)}>
+            Close
+          </Button>
+        }
+      >
+        {activePolicy === 'terms' ? (
+          <div className="space-y-3 text-sm leading-relaxed text-text-muted">
+            <p>
+              Rentals are subject to backend vehicle availability, valid customer account
+              verification, refundable security deposit terms, and QR-verified pickup and return at
+              our single rental shop desk.
+            </p>
+            <p>
+              Vehicles undergoing maintenance or currently rented cannot be reserved. Late returns,
+              fuel adjustments, and post-return damage deductions follow shop inspection rules.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3 text-sm leading-relaxed text-text-muted">
+            <p>
+              Account authentication details (name, email, phone) are used strictly to manage your
+              vehicle rentals, booking notifications, and desk pickup verification.
+            </p>
+            <p>
+              Aadhaar, driving licence, and face-capture modules shown in Customer Profile are
+              educational UI demonstrations only and are not stored or sent to external agencies.
+            </p>
+          </div>
+        )}
+      </Modal>
     </footer>
   );
 }
