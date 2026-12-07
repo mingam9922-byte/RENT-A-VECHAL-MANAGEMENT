@@ -1,7 +1,13 @@
 import api from './api';
 
 async function listMyNotifications(params = {}) {
-  const response = await api.get('/notifications', { params });
+  const cleaned = {};
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') {
+      cleaned[key] = value;
+    }
+  });
+  const response = await api.get('/notifications', { params: cleaned });
   return response.data;
 }
 
@@ -15,10 +21,16 @@ async function markAsRead(notificationId) {
   return response.data;
 }
 
+async function markAllAsRead() {
+  const response = await api.patch('/notifications/read-all');
+  return response.data;
+}
+
 export const notificationService = {
   listMyNotifications,
   getUnreadCount,
   markAsRead,
+  markAllAsRead,
 };
 
 export default notificationService;

@@ -1,29 +1,39 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  Bell,
   Bike,
   CalendarCheck,
+  ChevronLeft,
+  ChevronRight,
   CreditCard,
   History,
   LayoutDashboard,
   LifeBuoy,
+  LogOut,
   MessageSquareWarning,
   QrCode,
   Settings,
+  ShieldCheck,
   UserCircle,
   Users,
   Wrench,
   X,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
 import { ROLES } from '../../utils/constants';
 
 const SIDEBAR_ITEMS_BY_ROLE = {
   [ROLES.CUSTOMER]: [
     { to: '/customer/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/customer/bookings', label: 'My Bookings', icon: CalendarCheck },
-    { to: '/customer/history', label: 'Rental History', icon: History },
-    { to: '/customer/profile', label: 'Profile', icon: UserCircle },
-    { to: '/customer/support', label: 'Support', icon: LifeBuoy },
+    { to: '/customer/active-rental', label: 'Active Rental', icon: Bike },
+    { to: '/customer/history', label: 'Booking History', icon: History },
+    { to: '/customer/payment-history', label: 'Payment History', icon: CreditCard },
+    { to: '/customer/security-deposit', label: 'Security Deposit', icon: ShieldCheck },
+    { to: '/customer/support', label: 'Complaints & Support', icon: LifeBuoy },
+    { to: '/customer/notifications', label: 'Notifications', icon: Bell },
+    { to: '/customer/profile', label: 'My Profile', icon: UserCircle },
   ],
   [ROLES.SHOPKEEPER]: [
     { to: '/shopkeeper/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -44,67 +54,126 @@ const SIDEBAR_ITEMS_BY_ROLE = {
   ],
 };
 
-export default function Sidebar({ role = ROLES.CUSTOMER, isOpen = false, onClose }) {
+export default function Sidebar({
+  role = ROLES.CUSTOMER,
+  isOpen = false,
+  collapsed = false,
+  onToggleCollapse,
+  onClose,
+}) {
+  const { logout } = useAuth();
+  const navigate = useNavigate();
   const items = SIDEBAR_ITEMS_BY_ROLE[role] || SIDEBAR_ITEMS_BY_ROLE[ROLES.CUSTOMER];
+
+  const handleLogout = async () => {
+    await logout();
+    onClose?.();
+    navigate('/');
+  };
 
   const linkClass = ({ isActive }) =>
     [
       'flex items-center gap-3 rounded-sm px-3 py-2.5 text-sm font-medium transition-colors duration-150',
+      collapsed ? 'justify-center px-2' : '',
       isActive
         ? 'bg-primary-soft text-primary border border-primary/20'
         : 'text-text-muted hover:bg-background hover:text-text-dark border border-transparent',
-    ].join(' ');
+    ]
+      .filter(Boolean)
+      .join(' ');
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between border-b border-border pb-3">
-          <div>
-            <p className="text-[11px] uppercase tracking-wider text-text-muted">Workspace</p>
-            <p className="text-sm font-medium text-text-dark">{role} Portal</p>
+  const renderSidebarContent = (isMobile = false) => {
+    const showText = isMobile || !collapsed;
+
+    return (
+      <div className="flex h-full flex-col justify-between p-4">
+        <div className="space-y-5">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            {showText ? (
+              <div className="min-w-0">
+                <p className="text-[11px] uppercase tracking-wider text-text-muted">Portal</p>
+                <p className="truncate text-sm font-medium text-text-dark">{role} Workspace</p>
+              </div>
+            ) : null}
+
+            {isMobile ? (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close sidebar"
+                className="rounded-sm p-1 text-text-muted hover:bg-background"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : onToggleCollapse ? (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                className="rounded-sm border border-border bg-background p-1.5 text-text-muted hover:text-text-dark"
+              >
+                {collapsed ? (
+                  <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
           </div>
-          {onClose ? (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close sidebar"
-              className="rounded-sm p-1 text-text-muted hover:bg-background lg:hidden"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          ) : null}
+
+          <nav className="flex flex-col gap-1" aria-label="Portal navigation">
+            {items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  title={!showText ? item.label : undefined}
+                  className={linkClass}
+                  onClick={isMobile ? onClose : undefined}
+                >
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  {showText ? <span className="truncate">{item.label}</span> : null}
+                </NavLink>
+              );
+            })}
+          </nav>
         </div>
 
-        <nav className="flex flex-col gap-1" aria-label="Sidebar navigation">
-          {items.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink key={item.to} to={item.to} className={linkClass} onClick={onClose}>
-                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
+        <div className="border-t border-border pt-3">
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={!showText ? 'Logout' : undefined}
+            className={[
+              'flex w-full items-center gap-3 rounded-sm border border-transparent px-3 py-2.5 text-sm font-medium text-text-muted transition-colors hover:bg-primary-soft/60 hover:text-primary',
+              !showText ? 'justify-center px-2' : '',
+            ].join(' ')}
+          >
+            <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {showText ? <span>Logout</span> : null}
+          </button>
+        </div>
       </div>
-
-      <div className="rounded-sm border border-border bg-background p-3 text-xs text-text-muted">
-        Single-shop operations console. Navigation previews role routes from Step 1.
-      </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>
-      <aside className="hidden w-64 shrink-0 border-r border-border bg-surface lg:block">
-        {sidebarContent}
+      <aside
+        className={`hidden shrink-0 border-r border-border bg-surface transition-[width] duration-200 lg:block ${
+          collapsed ? 'w-20' : 'w-64'
+        }`}
+      >
+        {renderSidebarContent(false)}
       </aside>
 
       {isOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div className="fixed inset-0 bg-text-dark/40" onClick={onClose} aria-hidden="true" />
           <aside className="relative z-10 w-64 max-w-[85vw] border-r border-border bg-surface">
-            {sidebarContent}
+            {renderSidebarContent(true)}
           </aside>
         </div>
       ) : null}

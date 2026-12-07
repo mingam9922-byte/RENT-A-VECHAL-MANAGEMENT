@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Download, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
 import bookingService from '../../services/booking.service';
 import { Button, ErrorMessage, LoadingSpinner, StatusBadge } from '../common';
 import { formatShopDateTime } from '../../utils/formatters';
@@ -155,10 +155,21 @@ export default function BookingQRCode({
             </p>
           </div>
 
-          <Button type="button" variant="outline" size="sm" onClick={handleGenerateQr}>
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Refresh QR Code
-          </Button>
+          <div className="flex flex-wrap justify-center gap-2.5">
+            <a
+              href={qrDataUrl}
+              download={`pickup-qr-booking-${bookingId}.png`}
+              className="inline-flex h-9 items-center justify-center gap-2 rounded-sm bg-primary px-3.5 text-sm font-medium text-surface transition-colors hover:bg-primary-hover"
+            >
+              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+              Save / Download QR
+            </a>
+
+            <Button type="button" variant="outline" size="sm" onClick={handleGenerateQr}>
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Refresh QR Code
+            </Button>
+          </div>
         </div>
       ) : (
         <div className="space-y-3 rounded-sm border border-border bg-background p-4 text-center">

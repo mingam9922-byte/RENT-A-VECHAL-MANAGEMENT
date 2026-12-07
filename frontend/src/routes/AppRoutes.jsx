@@ -21,9 +21,14 @@ import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 // Customer pages
 import CustomerDashboardPage from '../pages/customer/CustomerDashboardPage';
 import CustomerBookingsPage from '../pages/customer/CustomerBookingsPage';
-import CustomerProfilePage from '../pages/customer/CustomerProfilePage';
+import BookingDetailsPage from '../pages/customer/BookingDetailsPage';
+import ActiveRentalPage from '../pages/customer/ActiveRentalPage';
 import CustomerHistoryPage from '../pages/customer/CustomerHistoryPage';
+import PaymentHistoryPage from '../pages/customer/PaymentHistoryPage';
+import SecurityDepositPage from '../pages/customer/SecurityDepositPage';
 import CustomerSupportPage from '../pages/customer/CustomerSupportPage';
+import NotificationsPage from '../pages/customer/NotificationsPage';
+import CustomerProfilePage from '../pages/customer/CustomerProfilePage';
 import BookingPage from '../pages/customer/BookingPage';
 import CheckoutPage from '../pages/customer/CheckoutPage';
 import BookingConfirmationPage from '../pages/customer/BookingConfirmationPage';
@@ -74,9 +79,14 @@ export default function AppRoutes() {
           <Route path="/booking/confirmation/:bookingId" element={<BookingConfirmationPage />} />
           <Route path="/customer/dashboard" element={<CustomerDashboardPage />} />
           <Route path="/customer/bookings" element={<CustomerBookingsPage />} />
-          <Route path="/customer/profile" element={<CustomerProfilePage />} />
+          <Route path="/customer/bookings/:bookingId" element={<BookingDetailsPage />} />
+          <Route path="/customer/active-rental" element={<ActiveRentalPage />} />
           <Route path="/customer/history" element={<CustomerHistoryPage />} />
+          <Route path="/customer/payment-history" element={<PaymentHistoryPage />} />
+          <Route path="/customer/security-deposit" element={<SecurityDepositPage />} />
           <Route path="/customer/support" element={<CustomerSupportPage />} />
+          <Route path="/customer/notifications" element={<NotificationsPage />} />
+          <Route path="/customer/profile" element={<CustomerProfilePage />} />
         </Route>
 
         {/* Shopkeeper Protected Routes */}
