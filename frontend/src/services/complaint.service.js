@@ -62,11 +62,42 @@ async function replyToComplaint(complaintId, { message, files = [] }) {
   return response.data;
 }
 
+async function listAdminComplaints(params = {}) {
+  const cleaned = {};
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') cleaned[k] = v;
+  });
+  const response = await api.get('/admin/complaints', { params: cleaned });
+  return response.data;
+}
+
+async function getAdminComplaintById(complaintId) {
+  const response = await api.get(`/admin/complaints/${complaintId}`);
+  return response.data;
+}
+
+async function updateAdminComplaintStatus(complaintId, { complaintStatus, adminResponse }) {
+  const response = await api.patch(`/admin/complaints/${complaintId}/status`, {
+    complaintStatus,
+    ...(adminResponse ? { adminResponse } : {}),
+  });
+  return response.data;
+}
+
+async function resolveAdminComplaint(complaintId, payload) {
+  const response = await api.post(`/admin/complaints/${complaintId}/resolve`, payload);
+  return response.data;
+}
+
 export const complaintService = {
   listMyComplaints,
   getComplaintById,
   createComplaint,
   replyToComplaint,
+  listAdminComplaints,
+  getAdminComplaintById,
+  updateAdminComplaintStatus,
+  resolveAdminComplaint,
 };
 
 export default complaintService;

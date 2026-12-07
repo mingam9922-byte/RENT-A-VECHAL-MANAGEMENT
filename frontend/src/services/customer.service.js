@@ -1,3 +1,4 @@
+import api from './api';
 import bookingService from './booking.service';
 import paymentService from './payment.service';
 import authService from './auth.service';
@@ -54,9 +55,21 @@ async function getProfile() {
   return authService.getCurrentUserProfile(ROLES.CUSTOMER);
 }
 
+async function getAdminCustomersOverview(params = {}) {
+  const [dashRes, reportRes] = await Promise.all([
+    api.get('/admin/dashboard/customers', { params }),
+    api.get('/admin/reports/customers', { params: { export: 'json' } }).catch(() => null),
+  ]);
+  return {
+    dashboard: dashRes?.data?.data || {},
+    reportCustomers: reportRes?.data?.data?.customers || [],
+  };
+}
+
 export const customerService = {
   getDashboardOverview,
   getProfile,
+  getAdminCustomersOverview,
 };
 
 export default customerService;

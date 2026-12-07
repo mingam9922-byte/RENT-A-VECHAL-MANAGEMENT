@@ -56,6 +56,15 @@ async function getPaymentById(paymentId) {
   return response.data;
 }
 
+async function listAdminPayments(params = {}) {
+  const cleaned = {};
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') cleaned[k] = v;
+  });
+  const response = await api.get('/admin/payments', { params: cleaned });
+  return response.data;
+}
+
 /**
  * Loads the official Razorpay Checkout SDK dynamically only when initiating payment.
  */
@@ -90,6 +99,7 @@ export const paymentService = {
   initiateCancellationRefund,
   getMyPayments,
   getPaymentById,
+  listAdminPayments,
   loadRazorpayCheckoutScript,
 };
 

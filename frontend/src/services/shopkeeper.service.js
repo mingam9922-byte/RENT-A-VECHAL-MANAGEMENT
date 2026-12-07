@@ -77,9 +77,27 @@ async function getDashboardOverview() {
   };
 }
 
+async function getAdminShopkeeperProfile() {
+  const response = await api.get('/admin/shopkeeper/profile');
+  return response.data;
+}
+
+async function getAdminShopkeeperActivity(params = {}) {
+  const response = await api.get('/admin/shopkeeper/activity', { params });
+  return response.data;
+}
+
+async function getAdminShopkeeperPerformance() {
+  const response = await api.get('/admin/shopkeeper/performance');
+  return response.data;
+}
+
 export const shopkeeperService = {
   getProfile,
   getDashboardOverview,
+  getAdminShopkeeperProfile,
+  getAdminShopkeeperActivity,
+  getAdminShopkeeperPerformance,
 };
 
 export default shopkeeperService;
