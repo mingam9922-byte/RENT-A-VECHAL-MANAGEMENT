@@ -1,6 +1,9 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import ProtectedRoute from './ProtectedRoute';
-import { ROLES } from '../utils/constants';
+import {
+  AdminProtectedRoute,
+  CustomerProtectedRoute,
+  ShopkeeperProtectedRoute,
+} from './ProtectedRoute';
 
 // Public pages
 import HomePage from '../pages/public/HomePage';
@@ -9,7 +12,10 @@ import VehicleDetailPage from '../pages/public/VehicleDetailPage';
 
 // Auth pages
 import LoginPage from '../pages/auth/LoginPage';
+import ShopkeeperLoginPage from '../pages/auth/ShopkeeperLoginPage';
+import AdminLoginPage from '../pages/auth/AdminLoginPage';
 import RegisterPage from '../pages/auth/RegisterPage';
+import VerifyEmailPage from '../pages/auth/VerifyEmailPage';
 import ForgotPasswordPage from '../pages/auth/ForgotPasswordPage';
 
 // Customer pages
@@ -48,13 +54,18 @@ export default function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/vehicles" element={<VehiclesPage />} />
         <Route path="/vehicles/:id" element={<VehicleDetailPage />} />
+
+        {/* Auth Routes */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/shopkeeper/login" element={<ShopkeeperLoginPage />} />
+        <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
         {/* Customer Protected Routes */}
-        <Route element={<ProtectedRoute allowedRoles={[ROLES.CUSTOMER]} />}>
+        <Route element={<CustomerProtectedRoute />}>
           <Route path="/customer/dashboard" element={<CustomerDashboardPage />} />
           <Route path="/customer/bookings" element={<CustomerBookingsPage />} />
           <Route path="/customer/profile" element={<CustomerProfilePage />} />
@@ -63,7 +74,7 @@ export default function AppRoutes() {
         </Route>
 
         {/* Shopkeeper Protected Routes */}
-        <Route element={<ProtectedRoute allowedRoles={[ROLES.SHOPKEEPER]} />}>
+        <Route element={<ShopkeeperProtectedRoute />}>
           <Route path="/shopkeeper/dashboard" element={<ShopkeeperDashboardPage />} />
           <Route path="/shopkeeper/bookings" element={<ShopkeeperBookingsPage />} />
           <Route path="/shopkeeper/qr-scanner" element={<ShopkeeperQrScannerPage />} />
@@ -72,7 +83,7 @@ export default function AppRoutes() {
         </Route>
 
         {/* Admin Protected Routes */}
-        <Route element={<ProtectedRoute allowedRoles={[ROLES.ADMIN]} />}>
+        <Route element={<AdminProtectedRoute />}>
           <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
           <Route path="/admin/customers" element={<AdminCustomersPage />} />
           <Route path="/admin/vehicles" element={<AdminVehiclesPage />} />

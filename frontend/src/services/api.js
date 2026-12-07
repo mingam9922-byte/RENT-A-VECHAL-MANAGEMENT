@@ -9,6 +9,48 @@ export function registerUnauthorizedHandler(handler) {
   unauthorizedHandler = typeof handler === 'function' ? handler : null;
 }
 
+export function getStoredAuthToken() {
+  return (
+    localStorage.getItem(AUTH_STORAGE_KEYS.TOKEN) ||
+    sessionStorage.getItem(AUTH_STORAGE_KEYS.TOKEN) ||
+    null
+  );
+}
+
+export function storeAuthToken(token, { rememberMe = true } = {}) {
+  clearStoredAuth();
+  if (!token) return;
+  const targetStorage = rememberMe ? localStorage : sessionStorage;
+  targetStorage.setItem(AUTH_STORAGE_KEYS.TOKEN, token);
+}
+
+export function storeRoleHint(role, { rememberMe = true } = {}) {
+  localStorage.removeItem(AUTH_STORAGE_KEYS.ROLE_HINT);
+  sessionStorage.removeItem(AUTH_STORAGE_KEYS.ROLE_HINT);
+  if (!role) return;
+  const targetStorage = rememberMe ? localStorage : sessionStorage;
+  targetStorage.setItem(AUTH_STORAGE_KEYS.ROLE_HINT, role);
+}
+
+export function getStoredRoleHint() {
+  return (
+    localStorage.getItem(AUTH_STORAGE_KEYS.ROLE_HINT) ||
+    sessionStorage.getItem(AUTH_STORAGE_KEYS.ROLE_HINT) ||
+    null
+  );
+}
+
+export function isSessionPersistent() {
+  return Boolean(localStorage.getItem(AUTH_STORAGE_KEYS.TOKEN));
+}
+
+export function clearStoredAuth() {
+  localStorage.removeItem(AUTH_STORAGE_KEYS.TOKEN);
+  localStorage.removeItem(AUTH_STORAGE_KEYS.ROLE_HINT);
+  sessionStorage.removeItem(AUTH_STORAGE_KEYS.TOKEN);
+  sessionStorage.removeItem(AUTH_STORAGE_KEYS.ROLE_HINT);
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 15000,
@@ -19,7 +61,7 @@ const api = axios.create({
 
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem(AUTH_STORAGE_KEYS.TOKEN);
+    const token = getStoredAuthToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -39,13 +81,13 @@ api.interceptors.response.use(
       'An unexpected network error occurred.';
 
     const hadAuthHeader = Boolean(error?.config?.headers?.Authorization);
+    const skipAuthRedirect = Boolean(error?.config?._skipAuthHandling);
 
-    if (status === 401 && hadAuthHeader) {
-      localStorage.removeItem(AUTH_STORAGE_KEYS.TOKEN);
-      localStorage.removeItem(AUTH_STORAGE_KEYS.USER);
+    if (status === 401 && hadAuthHeader && !skipAuthRedirect) {
+      clearStoredAuth();
       if (unauthorizedHandler) {
         unauthorizedHandler({
-          message: 'Your session has expired. Please sign in again.',
+          message: 'Your session has expired or is no longer valid. Please sign in again.',
         });
       }
     }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Bike, LogOut, Menu, X } from 'lucide-react';
+import { Bike, LogOut, Menu, UserCircle, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { ROLE_HOME_ROUTES } from '../../utils/constants';
+import { ROLE_HOME_ROUTES, ROLES } from '../../utils/constants';
 import Button from '../common/Button';
 
 export default function Navbar() {
@@ -12,8 +12,8 @@ export default function Navbar() {
 
   const dashboardPath = role ? ROLE_HOME_ROUTES[role] || '/' : '/';
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setMobileOpen(false);
     navigate('/');
   };
@@ -49,13 +49,19 @@ export default function Navbar() {
               Dashboard
             </NavLink>
           ) : null}
+          {isAuthenticated && role === ROLES.CUSTOMER ? (
+            <NavLink to="/customer/profile" className={navLinkClass}>
+              Profile
+            </NavLink>
+          ) : null}
         </nav>
 
         <div className="hidden items-center gap-3 md:flex">
           {isAuthenticated ? (
             <>
-              <span className="text-sm text-text-muted">
-                {user?.name || user?.email || role}
+              <span className="inline-flex items-center gap-1.5 text-sm text-text-muted">
+                <UserCircle className="h-4 w-4 text-primary" aria-hidden="true" />
+                {user?.fullName || user?.email || role}
               </span>
               <Button variant="outline" size="sm" onClick={handleLogout}>
                 <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -85,7 +91,11 @@ export default function Navbar() {
           aria-label="Toggle navigation menu"
           className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border bg-surface text-text-dark md:hidden"
         >
-          {mobileOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
+          {mobileOpen ? (
+            <X className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Menu className="h-5 w-5" aria-hidden="true" />
+          )}
         </button>
       </div>
 
@@ -107,6 +117,15 @@ export default function Navbar() {
                 >
                   Dashboard
                 </NavLink>
+                {role === ROLES.CUSTOMER ? (
+                  <NavLink
+                    to="/customer/profile"
+                    onClick={() => setMobileOpen(false)}
+                    className={navLinkClass}
+                  >
+                    Profile
+                  </NavLink>
+                ) : null}
                 <Button variant="outline" size="sm" fullWidth onClick={handleLogout}>
                   Sign out
                 </Button>

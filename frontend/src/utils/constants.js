@@ -10,6 +10,24 @@ export const ROLE_HOME_ROUTES = {
   [ROLES.ADMIN]: '/admin/dashboard',
 };
 
+export const ROLE_LOGIN_ROUTES = {
+  [ROLES.CUSTOMER]: '/login',
+  [ROLES.SHOPKEEPER]: '/shopkeeper/login',
+  [ROLES.ADMIN]: '/admin/login',
+};
+
+export const ROLE_LABELS = {
+  [ROLES.CUSTOMER]: 'Customer',
+  [ROLES.SHOPKEEPER]: 'Shopkeeper',
+  [ROLES.ADMIN]: 'Admin',
+};
+
+export const OTP_CONFIG = {
+  LENGTH: 6,
+  RESEND_COOLDOWN_SECONDS: 60,
+  EXPIRY_MINUTES: 5,
+};
+
 export const VEHICLE_TYPES = {
   BIKE: 'BIKE',
   SCOOTER: 'SCOOTER',
@@ -33,7 +51,7 @@ export const BOOKING_STATUSES = {
 
 export const AUTH_STORAGE_KEYS = {
   TOKEN: 'rent_vehicle_auth_token',
-  USER: 'rent_vehicle_auth_user',
+  ROLE_HINT: 'rent_vehicle_auth_role_hint',
 };
 
 export const SAMPLE_PREVIEW_VEHICLES = [

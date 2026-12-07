@@ -31,29 +31,29 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link to="/login" className="hover:text-text-dark">
-                  Customer Login
+                <Link to="/register" className="hover:text-text-dark">
+                  Customer Registration
                 </Link>
               </li>
             </ul>
           </div>
 
           <div>
-            <h3 className="mb-3 text-sm font-medium text-text-dark">Rental Portals</h3>
+            <h3 className="mb-3 text-sm font-medium text-text-dark">Sign-In Portals</h3>
             <ul className="space-y-2 text-sm text-text-muted">
               <li>
-                <Link to="/customer/dashboard" className="hover:text-text-dark">
-                  Customer Portal
+                <Link to="/login" className="hover:text-text-dark">
+                  Customer Login
                 </Link>
               </li>
               <li>
-                <Link to="/shopkeeper/dashboard" className="hover:text-text-dark">
-                  Shopkeeper Desk
+                <Link to="/shopkeeper/login" className="hover:text-text-dark">
+                  Shopkeeper Login
                 </Link>
               </li>
               <li>
-                <Link to="/admin/dashboard" className="hover:text-text-dark">
-                  Admin Console
+                <Link to="/admin/login" className="hover:text-text-dark">
+                  Admin Login
                 </Link>
               </li>
             </ul>
@@ -71,7 +71,7 @@ export default function Footer() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-3 border-t border-border pt-6 text-xs text-text-muted sm:flex-row sm:items-center">
           <p>&copy; {new Date().getFullYear()} VeloRent — Rent a Vehicle Management System.</p>
-          <p>Frontend Step 1 Design System Preview</p>
+          <p>Step 2: Authentication &amp; User Management</p>
         </div>
       </div>
     </footer>
