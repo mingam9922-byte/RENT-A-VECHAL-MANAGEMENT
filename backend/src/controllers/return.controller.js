@@ -1,5 +1,7 @@
 const returnService = require('../services/return.service');
 const fuelAdjustmentService = require('../services/fuel-adjustment.service');
+const damageReportService = require('../services/damage-report.service');
+const env = require('../config/environment');
 
 /**
  * POST /api/shopkeeper/bookings/:id/return
@@ -34,17 +36,22 @@ async function processReturn(req, res, next) {
  */
 async function getLateReturnSettings(req, res, next) {
   try {
-    const [lateSettings, minRetainedFuelMl] = await Promise.all([
+    const db = require('../config/database').prisma;
+    const [lateSettings, minRetainedFuelMl, damagePolicy] = await Promise.all([
       returnService.getLateReturnSettings(),
-      fuelAdjustmentService.getMinimumRetainedFuelMl(require('../config/database').prisma),
+      fuelAdjustmentService.getMinimumRetainedFuelMl(db),
+      damageReportService.getDamagePolicySettings(db),
     ]);
 
     res.status(200).json({
       success: true,
-      message: 'Operational return settings retrieved successfully',
+      message: 'Operational settings retrieved successfully',
       data: {
         ...lateSettings,
         minRetainedFuelMl,
+        ...damagePolicy,
+        requireDamageInspectionImages: env.operations.requireDamageInspectionImages,
+        complaintResponseSlaHours: env.operations.complaintResponseSlaHours,
       },
     });
   } catch (error) {
@@ -53,7 +60,7 @@ async function getLateReturnSettings(req, res, next) {
 }
 
 /**
- * PUT /api/admin/settings/late-return
+ * PUT /api/admin/settings/late-return and PUT /api/admin/settings/operations
  */
 async function updateLateReturnSettings(req, res, next) {
   try {
@@ -62,11 +69,15 @@ async function updateLateReturnSettings(req, res, next) {
       hourlyPenaltyRupees: req.body.hourlyPenaltyRupees,
       graceMinutes: req.body.graceMinutes,
       minRetainedFuelMl: req.body.minRetainedFuelMl,
+      minRefundableDepositRupees: req.body.minRefundableDepositRupees,
+      minorDamageDeductionPolicy: req.body.minorDamageDeductionPolicy,
+      requireDamageInspectionImages: req.body.requireDamageInspectionImages,
+      complaintResponseSlaHours: req.body.complaintResponseSlaHours,
     });
 
     res.status(200).json({
       success: true,
-      message: 'Operational return settings updated successfully',
+      message: 'Operational settings updated successfully',
       data: updated,
     });
   } catch (error) {

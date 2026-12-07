@@ -268,6 +268,33 @@ function loadEnvironment() {
     120
   );
 
+  const aiDamageProvider = (process.env.AI_DAMAGE_PROVIDER || 'MOCK').trim().toUpperCase();
+  const aiDamageApiUrl = (process.env.AI_DAMAGE_API_URL || '').trim();
+  const aiDamageApiKey = (process.env.AI_DAMAGE_API_KEY || '').trim();
+  const minRefundableDepositRupees = parsePositiveInt(
+    process.env.MIN_REFUNDABLE_DEPOSIT_RUPEES,
+    0,
+    'MIN_REFUNDABLE_DEPOSIT_RUPEES',
+    0,
+    100000
+  );
+  const minorDamageDeductionPolicy = (
+    process.env.MINOR_DAMAGE_DEDUCTION_POLICY || 'NO_AUTOMATIC_DEDUCTION'
+  )
+    .trim()
+    .toUpperCase();
+  const requireDamageInspectionImages = parseBoolean(
+    process.env.REQUIRE_DAMAGE_INSPECTION_IMAGES,
+    true
+  );
+  const complaintResponseSlaHours = parsePositiveInt(
+    process.env.COMPLAINT_RESPONSE_SLA_HOURS,
+    48,
+    'COMPLAINT_RESPONSE_SLA_HOURS',
+    1,
+    720
+  );
+
   return Object.freeze({
     port,
     nodeEnv,
@@ -320,6 +347,13 @@ function loadEnvironment() {
       minRetainedFuelMl,
       lateReturnHourlyPenaltyRupees,
       lateReturnGraceMinutes,
+      aiDamageProvider,
+      aiDamageApiUrl,
+      aiDamageApiKey,
+      minRefundableDepositRupees,
+      minorDamageDeductionPolicy,
+      requireDamageInspectionImages,
+      complaintResponseSlaHours,
     }),
   });
 }

@@ -19,6 +19,7 @@ function sanitizeSensitiveText(text) {
     'RAZORPAY_KEY_SECRET',
     'RAZORPAY_WEBHOOK_SECRET',
     'TWILIO_AUTH_TOKEN',
+    'AI_DAMAGE_API_KEY',
   ];
   for (const key of secretEnvKeys) {
     const val = process.env[key];

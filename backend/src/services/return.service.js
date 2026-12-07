@@ -41,13 +41,18 @@ async function getLateReturnSettings(db = prisma) {
 }
 
 /**
- * Admin updates configurable late-return penalty rate, grace period, or minimum retained fuel.
+ * Admin updates configurable operational settings (late penalty, grace period, fuel policy,
+ * minimum refundable deposit, minor damage policy, inspection & complaint settings) with audit logging.
  */
 async function updateLateReturnSettings({
   adminId,
   hourlyPenaltyRupees,
   graceMinutes,
   minRetainedFuelMl,
+  minRefundableDepositRupees,
+  minorDamageDeductionPolicy,
+  requireDamageInspectionImages,
+  complaintResponseSlaHours,
 }) {
   const updates = [];
   if (hourlyPenaltyRupees !== undefined) {
@@ -68,6 +73,30 @@ async function updateLateReturnSettings({
       value: String(minRetainedFuelMl),
     });
   }
+  if (minRefundableDepositRupees !== undefined) {
+    updates.push({
+      key: 'MIN_REFUNDABLE_DEPOSIT_RUPEES',
+      value: String(minRefundableDepositRupees),
+    });
+  }
+  if (minorDamageDeductionPolicy !== undefined) {
+    updates.push({
+      key: 'MINOR_DAMAGE_DEDUCTION_POLICY',
+      value: String(minorDamageDeductionPolicy),
+    });
+  }
+  if (requireDamageInspectionImages !== undefined) {
+    updates.push({
+      key: 'REQUIRE_DAMAGE_INSPECTION_IMAGES',
+      value: String(requireDamageInspectionImages),
+    });
+  }
+  if (complaintResponseSlaHours !== undefined) {
+    updates.push({
+      key: 'COMPLAINT_RESPONSE_SLA_HOURS',
+      value: String(complaintResponseSlaHours),
+    });
+  }
 
   await prisma.$transaction(async (tx) => {
     for (const item of updates) {
@@ -75,6 +104,17 @@ async function updateLateReturnSettings({
         where: { key: item.key },
         create: { key: item.key, value: item.value, updatedByAdminId: adminId },
         update: { value: item.value, updatedByAdminId: adminId },
+      });
+    }
+
+    if (updates.length > 0 && tx.financialAuditLog) {
+      await recordFinancialAudit(tx, {
+        actorUserId: adminId,
+        actorRole: 'ADMIN',
+        action: 'ADMIN_SETTINGS_UPDATED',
+        entityType: 'SYSTEM_SETTING',
+        entityId: 0,
+        metadata: { updatedKeys: updates.map((u) => u.key) },
       });
     }
   });
@@ -85,6 +125,22 @@ async function updateLateReturnSettings({
   return {
     ...current,
     minRetainedFuelMl: currentFuelMl,
+    minRefundableDepositRupees:
+      minRefundableDepositRupees !== undefined
+        ? minRefundableDepositRupees
+        : env.operations.minRefundableDepositRupees,
+    minorDamageDeductionPolicy:
+      minorDamageDeductionPolicy !== undefined
+        ? minorDamageDeductionPolicy
+        : env.operations.minorDamageDeductionPolicy,
+    requireDamageInspectionImages:
+      requireDamageInspectionImages !== undefined
+        ? requireDamageInspectionImages
+        : env.operations.requireDamageInspectionImages,
+    complaintResponseSlaHours:
+      complaintResponseSlaHours !== undefined
+        ? complaintResponseSlaHours
+        : env.operations.complaintResponseSlaHours,
   };
 }
 

@@ -16,7 +16,10 @@ const {
   lateReturnSettingsSchema,
   handoverPaginationQuerySchema,
 } = require('../validators/return.validator');
+const { operationalSettingsSchema } = require('../validators/penalty.validator');
 const { validateBody } = require('../middleware/validate.middleware');
+const { adminPenaltyRouter } = require('./late-penalty.routes');
+const adminComplaintRoutes = require('./admin-complaint.routes');
 const profileController = require('../controllers/profile.controller');
 const vehicleController = require('../controllers/vehicle.controller');
 const bookingController = require('../controllers/booking.controller');
@@ -119,6 +122,25 @@ router.put(
   authMiddleware,
   roleMiddleware('ADMIN'),
   validateBody(lateReturnSettingsSchema),
+  returnController.updateLateReturnSettings
+);
+
+// Step 7 admin late penalties, complaints/disputes, and full operational settings
+router.use('/late-penalties', adminPenaltyRouter);
+router.use('/complaints', adminComplaintRoutes);
+
+router.get(
+  '/settings/operations',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  returnController.getLateReturnSettings
+);
+
+router.put(
+  '/settings/operations',
+  authMiddleware,
+  roleMiddleware('ADMIN'),
+  validateBody(operationalSettingsSchema),
   returnController.updateLateReturnSettings
 );
 

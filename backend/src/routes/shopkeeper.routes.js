@@ -22,6 +22,9 @@ const maintenanceRoutes = require('./maintenance.routes');
 const qrRoutes = require('./qr.routes');
 const pickupRoutes = require('./pickup.routes');
 const returnRoutes = require('./return.routes');
+const damageInspectionRoutes = require('./damage-inspection.routes');
+const damageReportRoutes = require('./damage-report.routes');
+const { shopkeeperPenaltyRouter } = require('./late-penalty.routes');
 
 const router = express.Router();
 
@@ -105,5 +108,10 @@ router.get(
 router.use('/qr', qrRoutes);
 router.use('/bookings', pickupRoutes);
 router.use('/bookings', returnRoutes);
+
+// Step 7 damage inspections, reports, and late penalty routes
+router.use('/damage-inspections', damageInspectionRoutes);
+router.use('/damage-reports', damageReportRoutes);
+router.use('/bookings', shopkeeperPenaltyRouter);
 
 module.exports = router;

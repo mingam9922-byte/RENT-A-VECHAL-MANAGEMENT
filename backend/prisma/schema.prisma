@@ -99,6 +99,60 @@ enum RefundStatus {
 enum RefundType {
   CANCELLATION
   DEPOSIT_RELEASE
+  COMPLAINT_RESOLUTION
+}
+
+enum InspectionType {
+  PICKUP
+  RETURN
+}
+
+enum DamageImageType {
+  BEFORE
+  AFTER
+}
+
+enum DamageSeverity {
+  MINOR
+  MODERATE
+  MAJOR
+}
+
+enum DamageReportStatus {
+  DETECTED
+  PENDING_SHOPKEEPER_REVIEW
+  APPROVED
+  REJECTED
+  DISPUTED
+  RESOLVED
+}
+
+enum LatePenaltyStatus {
+  CALCULATED
+  PENDING_PAYMENT
+  PAID
+  WAIVED
+  DISPUTED
+}
+
+enum ComplaintCategory {
+  WRONG_VEHICLE
+  VEHICLE_DAMAGE_DISPUTE
+  PAYMENT_ISSUE
+  REFUND_ISSUE
+  EXTRA_CHARGE
+  SHOPKEEPER_BEHAVIOUR
+  VEHICLE_CONDITION
+  OTHER
+}
+
+enum ComplaintStatus {
+  OPEN
+  UNDER_REVIEW
+  WAITING_FOR_CUSTOMER
+  RESOLVED
+  REJECTED
+  CLOSED
 }
 
 model User {
@@ -122,6 +176,10 @@ model User {
   pickupVerificationsShopkeeper PickupVerification[] @relation("PickupShopkeeper")
   handoversCustomer            VehicleHandover[]    @relation("HandoverCustomer")
   handoversShopkeeper          VehicleHandover[]    @relation("HandoverShopkeeper")
+  inspectionsCustomer          DamageInspection[]   @relation("InspectionCustomer")
+  inspectionsShopkeeper        DamageInspection[]   @relation("InspectionShopkeeper")
+  latePenalties                LatePenalty[]
+  complaints                   Complaint[]
 
   @@index([role])
   @@index([isActive])
@@ -168,6 +226,8 @@ model Vehicle {
   maintenances           VehicleMaintenance[]
   bookings               Booking[]
   handovers              VehicleHandover[]
+  damageInspections      DamageInspection[]
+  damageReports          DamageReport[]
 
   @@index([vehicleType, status])
   @@index([fuelType])
@@ -235,6 +295,10 @@ model Booking {
   pickupVerification   PickupVerification?
   handover             VehicleHandover?
   fuelAdjustments      FuelAdjustment[]
+  damageInspections    DamageInspection[]
+  damageReports        DamageReport[]
+  latePenalty          LatePenalty?
+  complaints           Complaint[]
 
   @@index([vehicleId, bookingStatus, pickupDateTime, returnDateTime])
   @@index([bookingStatus, reservationExpiresAt])
@@ -466,4 +530,139 @@ model SystemSetting {
   updatedByAdminId Int?
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+}
+
+model DamageInspection {
+  id               Int            @id @default(autoincrement())
+  bookingId        Int
+  vehicleId        Int
+  customerId       Int
+  shopkeeperId     Int
+  inspectionType   InspectionType
+  inspectionDate   DateTime       @default(now())
+  overallCondition String         @db.VarChar(120)
+  inspectionNotes  String?        @db.Text
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  booking          Booking        @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  vehicle          Vehicle        @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  customer         User           @relation("InspectionCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  shopkeeper       User           @relation("InspectionShopkeeper", fields: [shopkeeperId], references: [id], onDelete: Restrict)
+  images           DamageImage[]
+  damageReports    DamageReport[]
+
+  @@unique([bookingId, inspectionType])
+  @@index([vehicleId])
+  @@index([shopkeeperId])
+}
+
+model DamageImage {
+  id            Int              @id @default(autoincrement())
+  inspectionId  Int
+  imageUrl      String           @db.VarChar(500)
+  fileName      String           @db.VarChar(255)
+  fileHash      String           @db.VarChar(64)
+  imageType     DamageImageType
+  imageCategory String           @db.VarChar(60)
+  uploadedAt    DateTime         @default(now())
+
+  inspection    DamageInspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@unique([inspectionId, fileHash])
+  @@index([inspectionId, imageType])
+}
+
+model DamageReport {
+  id                  Int                @id @default(autoincrement())
+  bookingId           Int
+  vehicleId           Int
+  inspectionId        Int?
+  damageDescription   String             @db.Text
+  damageCategory      String             @db.VarChar(60)
+  severity            DamageSeverity
+  isNewDamage         Boolean            @default(true)
+  aiConfidence        Decimal?           @db.Decimal(4, 3)
+  estimatedRepairCost Decimal            @default(0) @db.Decimal(10, 2)
+  approvedDeduction   Decimal            @default(0) @db.Decimal(10, 2)
+  shopkeeperDecision  String?            @db.VarChar(500)
+  adminDecision       String?            @db.VarChar(500)
+  deductionApplied    Boolean            @default(false)
+  status              DamageReportStatus @default(PENDING_SHOPKEEPER_REVIEW)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  booking             Booking            @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  vehicle             Vehicle            @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  inspection          DamageInspection?  @relation(fields: [inspectionId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId, status])
+  @@index([vehicleId])
+  @@index([status])
+}
+
+model LatePenalty {
+  id                  Int               @id @default(autoincrement())
+  bookingId           Int               @unique
+  customerId          Int
+  scheduledReturnTime DateTime
+  actualReturnTime    DateTime
+  lateMinutes         Int
+  graceMinutes        Int
+  billableLateHours   Int               @default(0)
+  hourlyRate          Decimal           @db.Decimal(10, 2)
+  calculatedPenalty   Decimal           @db.Decimal(10, 2)
+  finalPenalty        Decimal           @db.Decimal(10, 2)
+  waiverReason        String?           @db.VarChar(500)
+  disputeReason       String?           @db.VarChar(500)
+  status              LatePenaltyStatus @default(CALCULATED)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  booking             Booking           @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  customer            User              @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([customerId, status])
+  @@index([status])
+}
+
+model Complaint {
+  id                Int                @id @default(autoincrement())
+  complaintNumber   String             @unique @db.VarChar(40)
+  customerId        Int
+  bookingId         Int
+  complaintCategory ComplaintCategory
+  subject           String             @db.VarChar(180)
+  description       String             @db.Text
+  evidenceImages    Json?
+  complaintStatus   ComplaintStatus    @default(OPEN)
+  adminResponse     String?            @db.Text
+  resolutionNotes   String?            @db.Text
+  refundAmount      Decimal            @default(0) @db.Decimal(10, 2)
+  resolvedByAdminId Int?
+  resolvedAt        DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  customer          User               @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  booking           Booking            @relation(fields: [bookingId], references: [id], onDelete: Restrict)
+  messages          ComplaintMessage[]
+
+  @@index([customerId, complaintStatus])
+  @@index([bookingId])
+  @@index([complaintStatus, complaintCategory])
+}
+
+model ComplaintMessage {
+  id           Int       @id @default(autoincrement())
+  complaintId  Int
+  senderUserId Int
+  senderRole   Role
+  message      String    @db.Text
+  attachments  Json?
+  createdAt    DateTime  @default(now())
+
+  complaint    Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@index([complaintId, createdAt])
 }

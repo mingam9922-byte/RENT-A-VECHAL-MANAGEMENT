@@ -5,7 +5,10 @@ const crypto = require('crypto');
 const multer = require('multer');
 const AppError = require('../utils/appError');
 
-const VEHICLE_UPLOAD_DIR = path.resolve(__dirname, '../../uploads/vehicles');
+const UPLOADS_ROOT_DIR = path.resolve(__dirname, '../../uploads');
+const VEHICLE_UPLOAD_DIR = path.join(UPLOADS_ROOT_DIR, 'vehicles');
+const INSPECTION_STAGING_DIR = path.join(UPLOADS_ROOT_DIR, 'inspections', 'staging');
+const COMPLAINT_STAGING_DIR = path.join(UPLOADS_ROOT_DIR, 'complaints', 'staging');
 const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_FILES_PER_UPLOAD = 5;
 
@@ -18,20 +21,23 @@ const ALLOWED_MIME_TO_EXT = new Map([
 
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 
-// Ensure local upload directory exists.
-fs.mkdirSync(VEHICLE_UPLOAD_DIR, { recursive: true });
+for (const dir of [VEHICLE_UPLOAD_DIR, INSPECTION_STAGING_DIR, COMPLAINT_STAGING_DIR]) {
+  fs.mkdirSync(dir, { recursive: true });
+}
 
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    fs.mkdirSync(VEHICLE_UPLOAD_DIR, { recursive: true });
-    cb(null, VEHICLE_UPLOAD_DIR);
-  },
-  filename: (req, file, cb) => {
-    const canonicalExt = ALLOWED_MIME_TO_EXT.get((file.mimetype || '').toLowerCase()) || '.jpg';
-    const uniqueName = `vehicle-${Date.now()}-${crypto.randomUUID()}${canonicalExt}`;
-    cb(null, uniqueName);
-  },
-});
+function createDiskStorage(targetDir, prefix) {
+  return multer.diskStorage({
+    destination: (req, file, cb) => {
+      fs.mkdirSync(targetDir, { recursive: true });
+      cb(null, targetDir);
+    },
+    filename: (req, file, cb) => {
+      const canonicalExt = ALLOWED_MIME_TO_EXT.get((file.mimetype || '').toLowerCase()) || '.jpg';
+      const uniqueName = `${prefix}-${Date.now()}-${crypto.randomUUID()}${canonicalExt}`;
+      cb(null, uniqueName);
+    },
+  });
+}
 
 /**
  * Rejects disallowed MIME types, disallowed extensions, and executable files before saving.
@@ -49,17 +55,23 @@ function fileFilter(req, file, cb) {
   return cb(null, true);
 }
 
-const multerUploader = multer({
-  storage,
-  fileFilter,
-  limits: {
-    fileSize: MAX_IMAGE_SIZE_BYTES,
-    files: MAX_FILES_PER_UPLOAD,
-  },
-}).fields([
-  { name: 'images', maxCount: MAX_FILES_PER_UPLOAD },
-  { name: 'image', maxCount: 1 },
-]);
+function createUploader(targetDir, prefix) {
+  return multer({
+    storage: createDiskStorage(targetDir, prefix),
+    fileFilter,
+    limits: {
+      fileSize: MAX_IMAGE_SIZE_BYTES,
+      files: MAX_FILES_PER_UPLOAD,
+    },
+  }).fields([
+    { name: 'images', maxCount: MAX_FILES_PER_UPLOAD },
+    { name: 'image', maxCount: 1 },
+  ]);
+}
+
+const vehicleUploader = createUploader(VEHICLE_UPLOAD_DIR, 'vehicle');
+const inspectionUploader = createUploader(INSPECTION_STAGING_DIR, 'inspection');
+const complaintUploader = createUploader(COMPLAINT_STAGING_DIR, 'complaint');
 
 /**
  * Checks the binary magic bytes of a file to ensure it is genuinely a JPG, PNG, or WEBP image.
@@ -76,9 +88,7 @@ async function hasValidImageMagicBytes(filePath) {
       return false;
     }
 
-    // JPEG: FF D8 FF
     const isJpeg = buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-    // PNG: 89 50 4E 47 0D 0A 1A 0A
     const isPng =
       bytesRead >= 8 &&
       buffer[0] === 0x89 &&
@@ -89,7 +99,6 @@ async function hasValidImageMagicBytes(filePath) {
       buffer[5] === 0x0a &&
       buffer[6] === 0x1a &&
       buffer[7] === 0x0a;
-    // WEBP: "RIFF" .... "WEBP"
     const isWebp =
       bytesRead >= 12 &&
       buffer.toString('ascii', 0, 4) === 'RIFF' &&
@@ -102,7 +111,18 @@ async function hasValidImageMagicBytes(filePath) {
 }
 
 /**
- * Safely removes uploaded files from disk (used when validation or DB save fails).
+ * Computes SHA-256 hash of a file on disk for duplicate image prevention.
+ *
+ * @param {string} filePath
+ * @returns {Promise<string>}
+ */
+async function computeFileSha256(filePath) {
+  const data = await fsp.readFile(filePath);
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+
+/**
+ * Safely removes uploaded files from disk.
  *
  * @param {Array<{ path?: string }>} files
  * @returns {Promise<void>}
@@ -121,73 +141,105 @@ async function cleanupUploadedFiles(files) {
 }
 
 /**
- * Express middleware handling single or multiple vehicle image uploads with Multer + magic-byte validation.
+ * Moves a staged file into an organized upload subdirectory and returns its updated URL & path.
  *
- * @param {import('express').Request} req
- * @param {import('express').Response} res
- * @param {import('express').NextFunction} next
+ * @param {{ fileName: string, path: string }} file
+ * @param {Array<string>} subPathSegments
+ * @returns {Promise<{ path: string, imageUrl: string }>}
  */
-function uploadVehicleImages(req, res, next) {
-  multerUploader(req, res, async (err) => {
-    if (err) {
-      if (err instanceof multer.MulterError) {
-        if (err.code === 'LIMIT_FILE_SIZE') {
-          return next(new AppError('Image file size exceeds the 5 MB limit', 400));
-        }
-        if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
-          return next(new AppError(`You can upload at most ${MAX_FILES_PER_UPLOAD} images at a time`, 400));
-        }
-        return next(new AppError(err.message || 'File upload failed', 400));
-      }
-      return next(err);
-    }
-
-    const collected = [];
-    if (req.files && Array.isArray(req.files.images)) {
-      collected.push(...req.files.images);
-    }
-    if (req.files && Array.isArray(req.files.image)) {
-      collected.push(...req.files.image);
-    }
-
-    if (collected.length > MAX_FILES_PER_UPLOAD) {
-      await cleanupUploadedFiles(collected);
-      return next(new AppError(`You can upload at most ${MAX_FILES_PER_UPLOAD} images at a time`, 400));
-    }
-
-    try {
-      for (const file of collected) {
-        const validSignature = await hasValidImageMagicBytes(file.path);
-        if (!validSignature) {
-          await cleanupUploadedFiles(collected);
-          return next(
-            new AppError(
-              'Invalid image file content. Only genuine JPG, JPEG, PNG, and WEBP files are allowed.',
-              400
-            )
-          );
-        }
-      }
-
-      req.uploadedImages = collected.map((file) => ({
-        fileName: file.filename,
-        mimeType: file.mimetype,
-        sizeBytes: file.size,
-        path: file.path,
-        imageUrl: `/uploads/vehicles/${file.filename}`,
-      }));
-
-      return next();
-    } catch (verifyError) {
-      await cleanupUploadedFiles(collected);
-      return next(verifyError);
-    }
-  });
+async function moveUploadedFile(file, subPathSegments) {
+  const targetDir = path.join(UPLOADS_ROOT_DIR, ...subPathSegments);
+  await fsp.mkdir(targetDir, { recursive: true });
+  const targetPath = path.join(targetDir, file.fileName);
+  await fsp.rename(file.path, targetPath);
+  const urlPath = `/uploads/${subPathSegments.join('/')}/${file.fileName}`;
+  return { path: targetPath, imageUrl: urlPath };
 }
 
+function buildUploadMiddleware(uploader, baseUrlPrefix) {
+  return (req, res, next) => {
+    uploader(req, res, async (err) => {
+      if (err) {
+        if (err instanceof multer.MulterError) {
+          if (err.code === 'LIMIT_FILE_SIZE') {
+            return next(new AppError('Image file size exceeds the 5 MB limit', 400));
+          }
+          if (err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE') {
+            return next(new AppError(`You can upload at most ${MAX_FILES_PER_UPLOAD} images at a time`, 400));
+          }
+          return next(new AppError(err.message || 'File upload failed', 400));
+        }
+        return next(err);
+      }
+
+      const collected = [];
+      if (req.files && Array.isArray(req.files.images)) {
+        collected.push(...req.files.images);
+      }
+      if (req.files && Array.isArray(req.files.image)) {
+        collected.push(...req.files.image);
+      }
+
+      if (collected.length > MAX_FILES_PER_UPLOAD) {
+        await cleanupUploadedFiles(collected);
+        return next(new AppError(`You can upload at most ${MAX_FILES_PER_UPLOAD} images at a time`, 400));
+      }
+
+      try {
+        const processed = [];
+        for (const file of collected) {
+          const validSignature = await hasValidImageMagicBytes(file.path);
+          if (!validSignature) {
+            await cleanupUploadedFiles(collected);
+            return next(
+              new AppError(
+                'Invalid image file content. Only genuine JPG, JPEG, PNG, and WEBP files are allowed.',
+                400
+              )
+            );
+          }
+
+          const fileHash = await computeFileSha256(file.path);
+          processed.push({
+            fileName: file.filename,
+            mimeType: file.mimetype,
+            sizeBytes: file.size,
+            path: file.path,
+            fileHash,
+            imageUrl: `${baseUrlPrefix}/${file.filename}`,
+          });
+        }
+
+        req.uploadedImages = processed;
+        return next();
+      } catch (verifyError) {
+        await cleanupUploadedFiles(collected);
+        return next(verifyError);
+      }
+    });
+  };
+}
+
+const uploadVehicleImages = buildUploadMiddleware(vehicleUploader, '/uploads/vehicles');
+const uploadInspectionImages = buildUploadMiddleware(
+  inspectionUploader,
+  '/uploads/inspections/staging'
+);
+const uploadComplaintImages = buildUploadMiddleware(
+  complaintUploader,
+  '/uploads/complaints/staging'
+);
+
 module.exports = {
+  UPLOADS_ROOT_DIR,
   VEHICLE_UPLOAD_DIR,
+  INSPECTION_STAGING_DIR,
+  COMPLAINT_STAGING_DIR,
   uploadVehicleImages,
+  uploadInspectionImages,
+  uploadComplaintImages,
   cleanupUploadedFiles,
   hasValidImageMagicBytes,
+  computeFileSha256,
+  moveUploadedFile,
 };

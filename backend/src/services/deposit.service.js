@@ -61,9 +61,14 @@ async function releaseSecurityDeposit({
     );
   }
 
+  const effectiveDeductionAmount =
+    Number(approvedDeductionAmount) > 0
+      ? approvedDeductionAmount
+      : Number(deposit.deductedAmount || 0);
+
   const breakdown = calculateDepositRefundBreakdown({
     originalDeposit: deposit.originalAmount,
-    approvedDeduction: approvedDeductionAmount,
+    approvedDeduction: effectiveDeductionAmount,
   });
 
   // Full deduction: no gateway refund needed, mark deposit DEDUCTED
