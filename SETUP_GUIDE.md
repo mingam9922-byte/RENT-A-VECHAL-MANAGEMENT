@@ -39,7 +39,8 @@ CREATE DATABASE IF NOT EXISTS rent_vehicle_db
    npx prisma migrate deploy
    npm run prisma:generate
    ```
-4. Seed initial accounts (via environment variables — never hardcoded), single-shop location, and 8 Indian demo bikes & scooters:
+   *(If pulling the `isDemo` user field update onto an existing local database, run `npx prisma migrate dev --name add_demo_account_flag` before generating.)*
+4. Seed initial accounts (via environment variables — never hardcoded), single-shop location, the **6 agreed Indian vehicles** (`Royal Enfield Classic 350`, `Bajaj Pulsar 150`, `Hero Splendor Plus`, `TVS Apache RTR 160`, `Honda Activa 6G`, `TVS Jupiter 125`), and isolated synthetic demo accounts (`DEMO_LOGIN_ENABLED=true`):
    ```powershell
    $env:SEED_ADMIN_EMAIL="admin@rentvehicle.local"
    $env:SEED_ADMIN_PASSWORD="StrongAdmin@Password1"
@@ -47,12 +48,15 @@ CREATE DATABASE IF NOT EXISTS rent_vehicle_db
    $env:SEED_SHOPKEEPER_EMAIL="shop@rentvehicle.local"
    $env:SEED_SHOPKEEPER_PASSWORD="StrongShop@Password1"
    $env:SEED_SHOPKEEPER_PHONE="+919000000002"
-   $env:SEED_CUSTOMER_EMAIL="customer@rentvehicle.local"
-   $env:SEED_CUSTOMER_PASSWORD="StrongCustomer@Password1"
-   $env:SEED_CUSTOMER_PHONE="+919000000003"
    npm run prisma:seed
    ```
-   *(Set `SEED_DEMO_VEHICLES="false"` if you prefer an empty fleet instead of the 8 Indian bikes & scooters.)*
+   - Evaluators access demo roles via the **Explore Demo** panel on `/login` (`Customer`, `Shopkeeper`, `Admin`) — no hardcoded passwords exist in frontend code.
+   - To reset all isolated demo sample bookings/payments/deposits/handovers back to defaults, run:
+     ```bash
+     npm run prisma:seed:reset-demo
+     ```
+   - Set `DEMO_LOGIN_ENABLED=false` in `backend/.env` before live production deployment to disable demo sign-in.
+   *(Set `SEED_DEMO_VEHICLES="false"` if you prefer an empty fleet instead of the 6 Indian bikes & scooters.)*
 5. Start the backend API server:
    ```bash
    npm run dev

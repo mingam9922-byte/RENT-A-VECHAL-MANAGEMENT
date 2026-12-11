@@ -1,6 +1,7 @@
 const express = require('express');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/role.middleware');
+const { blockDemoAdminMutations } = require('../middleware/demoGuard.middleware');
 const { validateParams, validateQuery } = require('../middleware/validate.middleware');
 const {
   vehicleIdParamSchema,
@@ -45,6 +46,9 @@ const handoverController = require('../controllers/handover.controller');
 const returnController = require('../controllers/return.controller');
 
 const router = express.Router();
+
+// Enforce ADMIN auth and read-only guard for demo ADMIN accounts across all /api/admin/* endpoints
+router.use(authMiddleware, roleMiddleware('ADMIN'), blockDemoAdminMutations);
 
 // Existing Step 2 admin profile route
 router.get('/profile', authMiddleware, roleMiddleware('ADMIN'), profileController.getAdminProfile);

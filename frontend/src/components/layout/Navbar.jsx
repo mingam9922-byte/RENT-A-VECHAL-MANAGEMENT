@@ -7,7 +7,7 @@ import Button from '../common/Button';
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const { isAuthenticated, user, role, logout } = useAuth();
+  const { isAuthenticated, isDemoAccount, user, role, logout } = useAuth();
   const navigate = useNavigate();
 
   const dashboardPath = role ? ROLE_HOME_ROUTES[role] || '/' : '/';
@@ -68,6 +68,11 @@ export default function Navbar() {
         <div className="hidden items-center gap-3 lg:flex">
           {isAuthenticated ? (
             <>
+              {isDemoAccount ? (
+                <span className="inline-flex items-center rounded-sm border border-primary/40 bg-primary-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
+                  DEMO ACCOUNT
+                </span>
+              ) : null}
               <Link
                 to={role === ROLES.CUSTOMER ? '/customer/profile' : dashboardPath}
                 className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-text-dark"
@@ -132,6 +137,11 @@ export default function Navbar() {
             </Link>
             {isAuthenticated ? (
               <>
+                {isDemoAccount ? (
+                  <span className="inline-flex w-fit items-center rounded-sm border border-primary/40 bg-primary-soft px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-primary">
+                    DEMO ACCOUNT
+                  </span>
+                ) : null}
                 <NavLink
                   to={dashboardPath}
                   onClick={() => setMobileOpen(false)}

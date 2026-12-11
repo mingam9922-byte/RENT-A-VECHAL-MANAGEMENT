@@ -106,10 +106,10 @@ function createInMemoryPaymentStore() {
   let nextAuditId = 1;
 
   const users = [
-    { id: 1, fullName: 'Customer One', email: 'c1@example.com', role: 'CUSTOMER', isActive: true },
-    { id: 2, fullName: 'Customer Two', email: 'c2@example.com', role: 'CUSTOMER', isActive: true },
-    { id: 3, fullName: 'Shopkeeper One', email: 'shop@example.com', role: 'SHOPKEEPER', isActive: true },
-    { id: 4, fullName: 'Admin One', email: 'admin@example.com', role: 'ADMIN', isActive: true },
+    { id: 1, fullName: 'Customer One', email: 'c1@example.com', role: 'CUSTOMER', isActive: true, isDemo: false },
+    { id: 2, fullName: 'Customer Two', email: 'c2@example.com', role: 'CUSTOMER', isActive: true, isDemo: false },
+    { id: 3, fullName: 'Shopkeeper One', email: 'shop@example.com', role: 'SHOPKEEPER', isActive: true, isDemo: false },
+    { id: 4, fullName: 'Admin One', email: 'admin@example.com', role: 'ADMIN', isActive: true, isDemo: false },
   ];
 
   const vehicles = [
@@ -200,6 +200,10 @@ function createInMemoryPaymentStore() {
     if (!b) return null;
     const out = { ...b };
     if (include.vehicle) out.vehicle = vehicles.find((v) => v.id === b.vehicleId) || null;
+    if (include.customer) {
+      const cust = users.find((u) => u.id === b.customerId);
+      out.customer = cust ? { id: cust.id, isDemo: Boolean(cust.isDemo) } : null;
+    }
     if (include.securityDeposit) {
       out.securityDeposit = securityDeposits.find((d) => d.bookingId === b.id) || null;
     }
@@ -1028,5 +1032,49 @@ describe('Step 5 Payment, GST, Security Deposit & Refund Management', () => {
     assert.equal(profile.statusCode, 200);
     assert.equal(vehicles.statusCode, 200);
     assert.equal(bookings.statusCode, 200);
+  });
+
+  it('20. Simulates payments and refunds for isDemo customers without hitting Razorpay and prevents real customers from using DEMO_SIMULATED', async () => {
+    store.users[0].isDemo = true;
+    const orderRes = await requestApp(
+      'POST',
+      '/api/payments/create-order',
+      { bookingId: 1 },
+      { Authorization: `Bearer ${customer1Token}` }
+    );
+    assert.equal(orderRes.statusCode, 201);
+    assert.equal(orderRes.data.data.payment.gatewayName, 'DEMO_SIMULATED');
+    assert.equal(orderRes.data.data.gatewayOrder.isSimulated, true);
+    assert.equal(orderRes.data.data.gatewayOrder.keyId, null);
+
+    const verifyRes = await requestApp(
+      'POST',
+      '/api/payments/verify',
+      {
+        bookingId: 1,
+        gatewayOrderId: orderRes.data.data.gatewayOrder.orderId,
+        gatewayPaymentId: 'demo_pay_test_1',
+        gatewaySignature: 'DEMO_SIMULATED',
+      },
+      { Authorization: `Bearer ${customer1Token}` }
+    );
+    assert.equal(verifyRes.statusCode, 200);
+    assert.equal(verifyRes.data.data.payment.paymentStatus, 'SUCCESS');
+    assert.equal(store.bookings[0].bookingStatus, 'CONFIRMED');
+
+    // Real customer cannot exploit DEMO_SIMULATED signature on normal order
+    store.users[0].isDemo = false;
+    const realFail = await requestApp(
+      'POST',
+      '/api/payments/verify',
+      {
+        bookingId: 1,
+        gatewayOrderId: 'nonexistent',
+        gatewayPaymentId: 'demo_pay_hack',
+        gatewaySignature: 'DEMO_SIMULATED',
+      },
+      { Authorization: `Bearer ${customer2Token}` }
+    );
+    assert.equal(realFail.statusCode, 404);
   });
 });

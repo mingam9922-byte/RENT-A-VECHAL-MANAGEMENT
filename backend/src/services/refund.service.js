@@ -108,45 +108,52 @@ async function initiateCancellationRefund({ bookingId, requester, reason }) {
   });
 
   try {
-    const gatewayRefund = await gatewayService.initiateGatewayRefund({
-      gatewayPaymentId: payment.gatewayPaymentId,
-      amountPaise: breakdown.totalRefundPaise,
-      receipt: refundReference,
-      notes: {
-        bookingId: String(bookingId),
-        refundType: 'CANCELLATION',
-      },
-    });
+    const isDemoPayment = payment.gatewayName === 'DEMO_SIMULATED';
+    const gatewayRefund = isDemoPayment
+      ? { refundId: `demo_refund_${refundReference}` }
+      : await gatewayService.initiateGatewayRefund({
+          gatewayPaymentId: payment.gatewayPaymentId,
+          amountPaise: breakdown.totalRefundPaise,
+          receipt: refundReference,
+          notes: {
+            bookingId: String(bookingId),
+            refundType: 'CANCELLATION',
+          },
+        });
 
     const updatedRefund = await prisma.$transaction(async (tx) => {
       const saved = await tx.refund.update({
         where: { id: refund.id },
         data: {
           gatewayRefundId: gatewayRefund.refundId,
-          refundStatus: 'PROCESSING',
+          refundStatus: isDemoPayment ? 'SUCCESS' : 'PROCESSING',
+          ...(isDemoPayment ? { processedAt: new Date() } : {}),
         },
         include: { booking: true },
       });
 
       await tx.payment.update({
         where: { id: payment.id },
-        data: { paymentStatus: 'REFUND_PENDING' },
+        data: { paymentStatus: isDemoPayment ? 'REFUNDED' : 'REFUND_PENDING' },
       });
 
       await tx.booking.update({
         where: { id: bookingId },
-        data: { paymentStatus: 'REFUND_PENDING' },
+        data: { paymentStatus: isDemoPayment ? 'REFUNDED' : 'REFUND_PENDING' },
       });
 
       await tx.securityDeposit.updateMany({
         where: { bookingId },
-        data: { depositStatus: 'REFUND_PENDING' },
+        data: {
+          depositStatus: isDemoPayment ? 'REFUNDED' : 'REFUND_PENDING',
+          ...(isDemoPayment ? { releasedAt: new Date() } : {}),
+        },
       });
 
       await recordFinancialAudit(tx, {
         actorUserId: requester.id,
         actorRole: requester.role,
-        action: 'REFUND_INITIATED',
+        action: isDemoPayment ? 'DEMO_REFUND_SIMULATED' : 'REFUND_INITIATED',
         entityType: 'REFUND',
         entityId: saved.id,
         bookingId,
@@ -155,6 +162,7 @@ async function initiateCancellationRefund({ bookingId, requester, reason }) {
           refundReference,
           gatewayRefundId: gatewayRefund.refundId,
           refundType: 'CANCELLATION',
+          simulated: isDemoPayment,
         },
       });
 

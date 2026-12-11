@@ -25,6 +25,7 @@ function formatSafeUser(user) {
     role: user.role,
     isEmailVerified: user.isEmailVerified,
     isActive: user.isActive,
+    isDemo: Boolean(user.isDemo),
     createdAt: user.createdAt,
   };
 }
@@ -315,6 +316,74 @@ async function loginWithGoogle({ idToken }) {
   };
 }
 
+/**
+ * Returns whether evaluator demo login is enabled and which demo roles are seeded.
+ * Never exposes passwords or private credentials.
+ */
+async function getDemoLoginStatus() {
+  if (!env.demo?.enabled) {
+    return {
+      demoLoginEnabled: false,
+      availableRoles: [],
+    };
+  }
+
+  const demoUsers = await prisma.user.findMany({
+    where: { isDemo: true, isActive: true, isEmailVerified: true },
+    select: { role: true },
+  });
+
+  const seededRoles = new Set(demoUsers.map((u) => u.role));
+  const availableRoles = ['CUSTOMER', 'SHOPKEEPER', 'ADMIN'].filter((r) => seededRoles.has(r));
+
+  return {
+    demoLoginEnabled: true,
+    availableRoles,
+  };
+}
+
+/**
+ * Issues a JWT for a seeded, strictly isolated demo account (`isDemo = true`).
+ * Never grants access to real non-demo accounts or accepts arbitrary emails.
+ *
+ * @param {{ role: 'CUSTOMER' | 'SHOPKEEPER' | 'ADMIN' }} input
+ */
+async function loginDemoAccount({ role }) {
+  if (!env.demo?.enabled) {
+    throw new AppError('Demo login is disabled in this environment', 403);
+  }
+
+  const demoEmail = env.demo.emailsByRole[role];
+  const user = await prisma.user.findFirst({
+    where: {
+      email: demoEmail,
+      role,
+      isDemo: true,
+    },
+  });
+
+  if (!user) {
+    throw new AppError(
+      `Demo ${role} account is not seeded yet. Run the database seed script first.`,
+      404
+    );
+  }
+
+  if (!user.isActive || !user.isEmailVerified) {
+    throw new AppError('Demo account is inactive or unverified', 403);
+  }
+
+  const token = signAuthToken({ userId: user.id, role: user.role });
+
+  return {
+    token,
+    tokenType: 'Bearer',
+    expiresIn: env.jwtExpiresIn,
+    demoMode: true,
+    user: formatSafeUser(user),
+  };
+}
+
 module.exports = {
   formatSafeUser,
   registerCustomer,
@@ -322,4 +391,6 @@ module.exports = {
   resendVerificationOtp,
   loginWithPassword,
   loginWithGoogle,
+  getDemoLoginStatus,
+  loginDemoAccount,
 };

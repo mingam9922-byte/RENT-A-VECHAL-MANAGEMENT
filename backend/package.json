@@ -9,6 +9,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "node prisma/seed.js",
+    "prisma:seed:reset-demo": "node prisma/seed.js --reset-demo",
     "postinstall": "prisma generate",
     "test": "node --test tests"
   },

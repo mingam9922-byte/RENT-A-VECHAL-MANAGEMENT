@@ -4,10 +4,15 @@ export const BACKEND_ORIGIN = API_BASE_URL.replace(/\/api\/?$/, '');
 
 export function resolveVehicleImageUrl(imagePath) {
   if (!imagePath || typeof imagePath !== 'string') return '';
-  if (/^https?:\/\//i.test(imagePath) || imagePath.startsWith('data:')) {
-    return imagePath;
+  const trimmed = imagePath.trim();
+  if (/^https?:\/\//i.test(trimmed) || trimmed.startsWith('data:')) {
+    return trimmed;
   }
-  const normalizedPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+  const normalizedPath = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  // Frontend public static assets (e.g. /images/vehicles/...) resolve on the frontend origin.
+  if (normalizedPath.startsWith('/images/')) {
+    return normalizedPath;
+  }
   return `${BACKEND_ORIGIN}${normalizedPath}`;
 }
 

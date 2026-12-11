@@ -9,7 +9,7 @@ generator client {
 }
 
 datasource db {
-  provider = "mysql"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -181,6 +181,7 @@ model User {
   role                         Role                 @default(CUSTOMER)
   isEmailVerified              Boolean              @default(false)
   isActive                     Boolean              @default(true)
+  isDemo                       Boolean              @default(false)
   createdAt                    DateTime             @default(now())
   updatedAt                    DateTime             @updatedAt
 
@@ -201,6 +202,7 @@ model User {
 
   @@index([role])
   @@index([isActive])
+  @@index([isDemo])
 }
 
 model EmailOTP {

@@ -79,6 +79,38 @@ async function googleLogin(req, res, next) {
 }
 
 /**
+ * GET /api/auth/demo-status
+ */
+async function demoStatus(req, res, next) {
+  try {
+    const status = await authService.getDemoLoginStatus();
+    res.status(200).json({
+      success: true,
+      message: 'Demo login status retrieved successfully',
+      data: status,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/demo-login
+ */
+async function demoLogin(req, res, next) {
+  try {
+    const result = await authService.loginDemoAccount(req.body);
+    res.status(200).json({
+      success: true,
+      message: `Signed in to isolated DEMO ${result.user.role} account`,
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * POST /api/auth/logout
  * Uses stateless Bearer JWT authentication: client discards the stored token.
  */
@@ -95,5 +127,7 @@ module.exports = {
   resendOtp,
   login,
   googleLogin,
+  demoStatus,
+  demoLogin,
   logout,
 };

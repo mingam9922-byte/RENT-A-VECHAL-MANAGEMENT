@@ -318,6 +318,20 @@ function loadEnvironment() {
   );
   const reminderCronSchedule = (process.env.REMINDER_CRON_SCHEDULE || '*/5 * * * *').trim();
 
+  // Isolated Demo Evaluation Settings (never hardcoded production secrets)
+  const demoLoginEnabled = parseBoolean(process.env.DEMO_LOGIN_ENABLED, nodeEnv !== 'production');
+  const demoCustomerEmail = (process.env.DEMO_CUSTOMER_EMAIL || 'demo.customer@velorent.demo')
+    .trim()
+    .toLowerCase();
+  const demoShopkeeperEmail = (
+    process.env.DEMO_SHOPKEEPER_EMAIL || 'demo.shopkeeper@velorent.demo'
+  )
+    .trim()
+    .toLowerCase();
+  const demoAdminEmail = (process.env.DEMO_ADMIN_EMAIL || 'demo.admin@velorent.demo')
+    .trim()
+    .toLowerCase();
+
   return Object.freeze({
     port,
     nodeEnv,
@@ -385,6 +399,14 @@ function loadEnvironment() {
       pickupReminderMinutesBefore,
       returnReminderMinutesBefore,
       reminderCronSchedule,
+    }),
+    demo: Object.freeze({
+      enabled: demoLoginEnabled,
+      emailsByRole: Object.freeze({
+        CUSTOMER: demoCustomerEmail,
+        SHOPKEEPER: demoShopkeeperEmail,
+        ADMIN: demoAdminEmail,
+      }),
     }),
   });
 }

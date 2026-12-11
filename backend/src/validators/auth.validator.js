@@ -59,10 +59,18 @@ const googleLoginSchema = z.object({
     .min(1, 'Google ID token is required'),
 });
 
+const demoLoginSchema = z.object({
+  role: z.enum(['CUSTOMER', 'SHOPKEEPER', 'ADMIN'], {
+    required_error: 'Demo role is required',
+    invalid_type_error: 'Demo role must be CUSTOMER, SHOPKEEPER, or ADMIN',
+  }),
+});
+
 module.exports = {
   registerSchema,
   verifyEmailSchema,
   resendOtpSchema,
   loginSchema,
   googleLoginSchema,
+  demoLoginSchema,
 };

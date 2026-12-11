@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, PlayCircle, ShieldCheck } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import {
   Button,
@@ -10,6 +10,7 @@ import {
   PasswordInput,
 } from '../common';
 import { useAuth } from '../../context/AuthContext';
+import authService from '../../services/auth.service';
 import { ROLE_HOME_ROUTES, ROLES } from '../../utils/constants';
 import { EMAIL_REGEX, extractApiErrorMessage } from '../../utils/validators';
 
@@ -34,6 +35,7 @@ export default function LoginCard({
     isLoading: authLoading,
     role: currentRole,
     login,
+    loginDemo,
     sessionNotice,
     dismissSessionNotice,
   } = useAuth();
@@ -42,6 +44,8 @@ export default function LoginCard({
   const [needsVerificationEmail, setNeedsVerificationEmail] = useState('');
   const [roleMismatchRoute, setRoleMismatchRoute] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState('');
+  const [demoStatus, setDemoStatus] = useState({ demoLoginEnabled: false, availableRoles: [] });
 
   const prefilledEmail = location.state?.email || '';
 
@@ -58,10 +62,45 @@ export default function LoginCard({
   });
 
   useEffect(() => {
+    let active = true;
+    authService
+      .getDemoStatus()
+      .then((res) => {
+        if (active && res?.data) {
+          setDemoStatus({
+            demoLoginEnabled: Boolean(res.data.demoLoginEnabled),
+            availableRoles: Array.isArray(res.data.availableRoles) ? res.data.availableRoles : [],
+          });
+        }
+      })
+      .catch(() => {
+        // Hide demo panel gracefully if server is offline or demo endpoint disabled
+      });
+
     return () => {
+      active = false;
       dismissSessionNotice();
     };
   }, [dismissSessionNotice]);
+
+  const handleDemoLogin = async (demoRole) => {
+    setApiError('');
+    setNeedsVerificationEmail('');
+    setRoleMismatchRoute('');
+    dismissSessionNotice();
+    setDemoLoadingRole(demoRole);
+    try {
+      const authenticatedUser = await loginDemo({ role: demoRole, rememberMe: false });
+      const targetRoute = ROLE_HOME_ROUTES[authenticatedUser.role] || '/';
+      navigate(targetRoute, { replace: true });
+    } catch (error) {
+      setApiError(
+        extractApiErrorMessage(error, `Unable to start Demo ${demoRole} session.`)
+      );
+    } finally {
+      setDemoLoadingRole('');
+    }
+  };
 
   if (!authLoading && isAuthenticated && currentRole) {
     const targetRoute = ROLE_HOME_ROUTES[currentRole] || '/';
@@ -260,6 +299,46 @@ export default function LoginCard({
                     Admin Login
                   </Link>
                 ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {demoStatus.demoLoginEnabled && demoStatus.availableRoles.length > 0 ? (
+            <div className="space-y-3 rounded-sm border border-secondary/40 bg-secondary-soft/45 p-4">
+              <div className="flex items-start gap-2">
+                <PlayCircle className="mt-0.5 h-4 w-4 shrink-0 text-secondary" aria-hidden="true" />
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-text-dark">
+                    Explore Demo (Evaluation Access)
+                  </p>
+                  <p className="mt-0.5 text-xs text-text-muted">
+                    Try an isolated demo account without creating a real account or making real
+                    payments. Demo Admin is read-only.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-3">
+                {[
+                  { role: ROLES.CUSTOMER, label: 'Demo Customer' },
+                  { role: ROLES.SHOPKEEPER, label: 'Demo Shopkeeper' },
+                  { role: ROLES.ADMIN, label: 'Demo Admin' },
+                ]
+                  .filter((item) => demoStatus.availableRoles.includes(item.role))
+                  .map((item) => (
+                    <Button
+                      key={item.role}
+                      type="button"
+                      size="sm"
+                      variant={item.role === expectedRole ? 'secondary' : 'outline'}
+                      loading={demoLoadingRole === item.role}
+                      disabled={Boolean(demoLoadingRole) || isSubmitting}
+                      onClick={() => handleDemoLogin(item.role)}
+                      className="text-xs"
+                    >
+                      {item.label}
+                    </Button>
+                  ))}
               </div>
             </div>
           ) : null}

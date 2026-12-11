@@ -1,3 +1,5 @@
+import { resolveVerifiedVehiclePhoto } from './vehicleAssets';
+
 export function formatCurrency(amount, { decimals = 0 } = {}) {
   const numericAmount = Number(amount);
   if (Number.isNaN(numericAmount)) return '₹0';
@@ -42,7 +44,7 @@ export function getVehiclePrimaryImage(vehicle) {
     const primary = vehicle.images.find((img) => img.isPrimary) || vehicle.images[0];
     if (primary?.imageUrl) return primary.imageUrl;
   }
-  return vehicle.image || vehicle.imageUrl || '';
+  return vehicle.image || vehicle.imageUrl || resolveVerifiedVehiclePhoto(vehicle) || '';
 }
 
 export function getVehicleGalleryImages(vehicle) {
@@ -57,7 +59,7 @@ export function getVehicleGalleryImages(vehicle) {
     });
   }
 
-  const primaryField = vehicle.image || vehicle.imageUrl;
+  const primaryField = vehicle.image || vehicle.imageUrl || resolveVerifiedVehiclePhoto(vehicle);
   if (primaryField && !urls.includes(primaryField)) {
     urls.unshift(primaryField);
   }

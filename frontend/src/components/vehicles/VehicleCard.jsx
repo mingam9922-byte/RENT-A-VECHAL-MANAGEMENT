@@ -28,13 +28,15 @@ export default function VehicleCard({ vehicle, actionHref, actionLabel = 'View D
 
   const primaryImage = getVehiclePrimaryImage(vehicle);
   const displayTitle = vehicleName || [brand, model].filter(Boolean).join(' ') || 'Two-Wheeler';
+  const typeWord = vehicleType === 'SCOOTER' ? 'scooter' : 'motorcycle';
+  const imageAlt = `${[brand, model].filter(Boolean).join(' ') || displayTitle} ${typeWord}`.trim();
   const targetLink = actionHref || `/vehicles/${id}`;
   const isMaintenance = status === 'MAINTENANCE';
 
   return (
     <article className="editorial-card group flex flex-col justify-between p-4 transition-colors hover:border-warm-grey">
       <div>
-        <VehicleImage src={primaryImage} alt={`${brand || ''} ${model || displayTitle}`.trim()} vehicleType={vehicleType} />
+        <VehicleImage src={primaryImage} alt={imageAlt} vehicleType={vehicleType} />
 
         <div className="mt-4 flex items-start justify-between gap-2">
           <div className="min-w-0">

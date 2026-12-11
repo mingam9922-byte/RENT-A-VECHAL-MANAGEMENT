@@ -57,6 +57,22 @@ async function loginWithPassword({ email, password }) {
 }
 
 /**
+ * Queries GET /api/auth/demo-status to check if evaluation demo login is active.
+ */
+async function getDemoStatus() {
+  const response = await api.get('/auth/demo-status', { _skipAuthHandling: true });
+  return response.data;
+}
+
+/**
+ * Signs in using an isolated seeded demo role via POST /api/auth/demo-login.
+ */
+async function loginDemoRole(role) {
+  const response = await api.post('/auth/demo-login', { role });
+  return response.data;
+}
+
+/**
  * Calls POST /api/auth/logout with the current Bearer JWT.
  */
 async function logoutUser() {
@@ -139,6 +155,8 @@ export const authService = {
   verifyEmailOtp,
   resendOtp,
   loginWithPassword,
+  getDemoStatus,
+  loginDemoRole,
   logoutUser,
   getCurrentUserProfile,
   requestPasswordResetOtp,

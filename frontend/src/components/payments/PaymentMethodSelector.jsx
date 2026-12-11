@@ -11,7 +11,11 @@ export default function PaymentMethodSelector({ gatewayName = 'RAZORPAY', isTest
           </p>
         </div>
 
-        {isTestKey ? (
+        {gatewayName === 'DEMO_SIMULATED' ? (
+          <span className="rounded-sm border border-primary/35 bg-primary-soft px-2.5 py-0.5 text-[11px] font-medium text-primary">
+            Simulated Demo Mode
+          </span>
+        ) : isTestKey ? (
           <span className="rounded-sm border border-secondary/35 bg-secondary-soft px-2.5 py-0.5 text-[11px] font-medium text-text-dark">
             Sandbox / Test Mode
           </span>
@@ -24,11 +28,16 @@ export default function PaymentMethodSelector({ gatewayName = 'RAZORPAY', isTest
         </div>
         <div className="space-y-1 text-xs">
           <p className="text-sm font-medium text-text-dark">
-            {gatewayName === 'RAZORPAY' ? 'Razorpay Online Checkout' : gatewayName}
+            {gatewayName === 'DEMO_SIMULATED'
+              ? 'Demo Simulated Checkout (No Real Charge)'
+              : gatewayName === 'RAZORPAY'
+                ? 'Razorpay Online Checkout'
+                : gatewayName}
           </p>
           <p className="leading-relaxed text-text-muted">
-            Supports UPI, Debit/Credit Cards, and NetBanking inside Razorpay&apos;s hosted
-            checkout modal. Card numbers and CVVs are never entered or stored on this website.
+            {gatewayName === 'DEMO_SIMULATED'
+              ? 'Evaluators use a simulated local order inside isolated demo records. No external Razorpay transaction or bank/UPI charge occurs.'
+              : 'Supports UPI, Debit/Credit Cards, and NetBanking inside Razorpay\u2019s hosted checkout modal. Card numbers and CVVs are never entered or stored on this website.'}
           </p>
         </div>
       </div>

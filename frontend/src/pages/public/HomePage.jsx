@@ -3,8 +3,9 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowRight, QrCode, ShieldCheck, Wrench } from 'lucide-react';
 import PublicLayout from '../../layouts/PublicLayout';
 import { Button, HowItWorks, ShopLocation, StatusBadge } from '../../components/common';
-import { FeaturedVehicles } from '../../components/vehicles';
+import { FeaturedVehicles, VehicleImage } from '../../components/vehicles';
 import { VEHICLE_TYPES } from '../../utils/constants';
+import { VEHICLE_CATEGORY_IMAGES } from '../../utils/vehicleAssets';
 
 const CATEGORIES = [
   {
@@ -25,38 +26,15 @@ const CATEGORIES = [
   },
 ];
 
-function CategoryIllustration({ type }) {
-  const isScooter = type === VEHICLE_TYPES.SCOOTER;
+function CategoryPhoto({ type }) {
+  const asset = VEHICLE_CATEGORY_IMAGES[type] || VEHICLE_CATEGORY_IMAGES[VEHICLE_TYPES.BIKE];
   return (
-    <div className="flex h-36 w-full items-center justify-center rounded-sm border border-border bg-surface p-4">
-      {isScooter ? (
-        <svg viewBox="0 0 180 90" className="h-24 w-44" fill="none" aria-hidden="true">
-          <circle cx="44" cy="66" r="15" stroke="#242424" strokeWidth="3.5" fill="#F7F5F1" />
-          <circle cx="136" cy="66" r="15" stroke="#242424" strokeWidth="3.5" fill="#F7F5F1" />
-          <path
-            d="M44 66 C44 46, 66 44, 84 44 L100 44 C103 60, 110 66, 126 66 M128 24 L118 60 M118 24 L135 24"
-            stroke="#6E99B0"
-            strokeWidth="4.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M54 39 L86 39" stroke="#55521F" strokeWidth="5" strokeLinecap="round" />
-        </svg>
-      ) : (
-        <svg viewBox="0 0 180 90" className="h-24 w-44" fill="none" aria-hidden="true">
-          <circle cx="40" cy="64" r="17" stroke="#242424" strokeWidth="3.5" fill="#F7F5F1" />
-          <circle cx="140" cy="64" r="17" stroke="#242424" strokeWidth="3.5" fill="#F7F5F1" />
-          <path
-            d="M40 64 L72 34 L112 34 L140 64 M72 34 L90 64 L112 34 M112 34 L122 20 L134 20"
-            stroke="#C96A4D"
-            strokeWidth="4.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M62 31 L88 31" stroke="#55521F" strokeWidth="5" strokeLinecap="round" />
-        </svg>
-      )}
-    </div>
+    <VehicleImage
+      src={asset.imageUrl}
+      alt={asset.alt}
+      vehicleType={type}
+      aspectClass="aspect-[16/10]"
+    />
   );
 }
 
@@ -108,41 +86,24 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* Indian Two-Wheeler Editorial Visual */}
+            {/* Indian Two-Wheeler Visual Showcase */}
             <div className="lg:col-span-5">
               <div className="editorial-card space-y-5 p-6">
-                <div className="rounded-sm border border-border bg-background p-5">
-                  <svg
-                    viewBox="0 0 280 128"
-                    className="mx-auto h-32 w-full max-w-xs"
-                    fill="none"
-                    aria-label="Illustration of Indian two-wheeler scooter and commuter bike"
-                  >
-                    <line x1="12" y1="108" x2="268" y2="108" stroke="#D8D5CF" strokeWidth="2.5" strokeLinecap="round" />
-                    {/* Motorcycle Silhouette */}
-                    <circle cx="62" cy="90" r="16" stroke="#242424" strokeWidth="3.5" fill="#FFFFFF" />
-                    <circle cx="136" cy="90" r="16" stroke="#242424" strokeWidth="3.5" fill="#FFFFFF" />
-                    <path
-                      d="M62 90 L86 64 L118 64 L136 90 M86 64 L100 88 L118 64 M118 64 L125 50 L135 50"
-                      stroke="#C96A4D"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M76 60 L96 60" stroke="#55521F" strokeWidth="4.5" strokeLinecap="round" />
-
-                    {/* Scooter Silhouette */}
-                    <circle cx="182" cy="92" r="13" stroke="#242424" strokeWidth="3.5" fill="#FFFFFF" />
-                    <circle cx="242" cy="92" r="13" stroke="#242424" strokeWidth="3.5" fill="#FFFFFF" />
-                    <path
-                      d="M182 92 C182 76, 198 74, 210 74 L222 74 C224 86, 228 92, 236 92 M238 56 L230 88 M231 56 L242 56"
-                      stroke="#6E99B0"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M188 70 L212 70" stroke="#55521F" strokeWidth="4.5" strokeLinecap="round" />
-                  </svg>
+                <div className="grid grid-cols-2 gap-3">
+                  <VehicleImage
+                    src={VEHICLE_CATEGORY_IMAGES[VEHICLE_TYPES.BIKE].imageUrl}
+                    alt={VEHICLE_CATEGORY_IMAGES[VEHICLE_TYPES.BIKE].alt}
+                    vehicleType={VEHICLE_TYPES.BIKE}
+                    aspectClass="aspect-[4/3]"
+                    loading="eager"
+                  />
+                  <VehicleImage
+                    src={VEHICLE_CATEGORY_IMAGES[VEHICLE_TYPES.SCOOTER].imageUrl}
+                    alt={VEHICLE_CATEGORY_IMAGES[VEHICLE_TYPES.SCOOTER].alt}
+                    vehicleType={VEHICLE_TYPES.SCOOTER}
+                    aspectClass="aspect-[4/3]"
+                    loading="eager"
+                  />
                 </div>
 
                 <div className="grid gap-3 text-xs sm:grid-cols-3">
@@ -192,7 +153,7 @@ export default function HomePage() {
                 className="flex flex-col justify-between gap-5 rounded-md border border-border bg-background p-6"
               >
                 <div className="space-y-4">
-                  <CategoryIllustration type={category.type} />
+                  <CategoryPhoto type={category.type} />
                   <div>
                     <StatusBadge label={category.badge} tone={category.tone} />
                     <h3 className="mt-3 font-serif text-xl text-text-dark">{category.title}</h3>

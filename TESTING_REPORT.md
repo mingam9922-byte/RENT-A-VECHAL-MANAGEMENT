@@ -43,10 +43,12 @@ The following static checks and bug fixes were completed directly on the codebas
    - Added Rollup `manualChunks` configuration (`react-vendor`, `charts-vendor`, `ui-vendor`) in `frontend/vite.config.js`.
 3. **API Offline / Network Error Clarity:**
    - Updated `frontend/src/services/api.js` response interceptor to surface an explicit connection error mentioning `API_BASE_URL` when the Express server is unreachable (`ERR_NETWORK` / no `error.response`).
-4. **Demo Seed Script Upgrade (`backend/prisma/seed.js`):**
-   - Preserved env-var-only credential loading for `ADMIN`, `SHOPKEEPER`, and optional `CUSTOMER` accounts while adding idempotent seeding of `ShopLocation` and 8 popular Indian bikes & scooters (`Honda Activa 6G`, `TVS Jupiter 125`, `Suzuki Access 125`, `Ather 450X`, `Ola S1 Pro`, `Royal Enfield Classic 350`, `Bajaj Pulsar 150`, `Yamaha MT-15`).
+4. **Verified Indian Vehicle Photos & Isolated Demo Accounts:**
+   - Replaced all vehicle SVG/emoji placeholders with verified Wikimedia Commons photographs saved under `frontend/public/images/vehicles/` for the 6 agreed Indian models (`royal-enfield-classic-350.jpg`, `bajaj-pulsar-150.jpg`, `hero-splendor-plus.jpg`, `tvs-apache-rtr-160.jpg`, `honda-activa-6g.jpg`, `tvs-jupiter-125.jpg`), using `object-contain` and neutral `"Image coming soon"` fallbacks.
+   - Removed earlier unapproved Suzuki, Yamaha, Ather, and Ola entries from `backend/prisma/seed.js`.
+   - Added `User.isDemo` isolation, `GET /api/auth/demo-status`, `POST /api/auth/demo-login`, read-only Admin guard (`blockDemoAdminMutations`), Shopkeeper counter/fleet protection (`guardDemoShopkeeperMutations`), simulated `DEMO_SIMULATED` checkout/refunds, `DEMO ACCOUNT` badges, and `npm run prisma:seed:reset-demo` plus unit coverage in `backend/tests/auth.test.js` and `backend/tests/payment.test.js`.
 5. **Relative Import & Lazy Route Resolution Check:**
-   - PowerShell static resolution check across all `.js`/`.jsx` files in `frontend/src` verified **0 broken relative imports** and **0 missing lazy route module targets** after cleanup.
+   - PowerShell static resolution check across all `.js`/`.jsx` files in `frontend/src` verified **0 broken relative imports** and **0 missing lazy route module targets** after all edits.
 
 ---
 

@@ -108,6 +108,34 @@ export function AuthProvider({ children }) {
     []
   );
 
+  const loginDemo = useCallback(async ({ role: demoRole, rememberMe = false }) => {
+    const response = await authService.loginDemoRole(demoRole);
+    const payload = response?.data || {};
+    const nextToken = payload.token;
+    const loggedInUser = payload.user;
+
+    if (!nextToken || !loggedInUser) {
+      throw {
+        status: 500,
+        message: 'Unexpected demo login response from the authentication server.',
+      };
+    }
+
+    storeAuthToken(nextToken, { rememberMe });
+    storeRoleHint(loggedInUser.role, { rememberMe });
+    setToken(nextToken);
+    setSessionNotice('');
+
+    try {
+      const verifiedUser = await authService.getCurrentUserProfile(loggedInUser.role);
+      setUser(verifiedUser);
+      return verifiedUser;
+    } catch {
+      setUser(loggedInUser);
+      return loggedInUser;
+    }
+  }, []);
+
   const register = useCallback(async (registrationPayload) => {
     return authService.registerCustomer(registrationPayload);
   }, []);
@@ -158,9 +186,11 @@ export function AuthProvider({ children }) {
       token,
       role: user?.role ?? null,
       isAuthenticated: Boolean(token && user),
+      isDemoAccount: Boolean(user?.isDemo),
       isLoading,
       sessionNotice,
       login,
+      loginDemo,
       register,
       verifyEmail,
       resendOtp,
@@ -175,6 +205,7 @@ export function AuthProvider({ children }) {
       isLoading,
       sessionNotice,
       login,
+      loginDemo,
       register,
       verifyEmail,
       resendOtp,

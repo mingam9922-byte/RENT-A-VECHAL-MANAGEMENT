@@ -43,6 +43,7 @@ async function authenticateFromHeader(authHeader) {
       role: true,
       isEmailVerified: true,
       isActive: true,
+      isDemo: true,
       createdAt: true,
     },
   });

@@ -151,22 +151,32 @@ async function releaseSecurityDeposit({
   });
 
   try {
-    const gatewayRefund = await gatewayService.initiateGatewayRefund({
-      gatewayPaymentId: payment.gatewayPaymentId,
-      amountPaise: breakdown.refundablePaise,
-      receipt: refundReference,
-      notes: {
-        bookingId: String(bookingId),
-        refundType: 'DEPOSIT_RELEASE',
-      },
-    });
+    const isDemoPayment = payment.gatewayName === 'DEMO_SIMULATED';
+    const gatewayRefund = isDemoPayment
+      ? { refundId: `demo_refund_${refundReference}` }
+      : await gatewayService.initiateGatewayRefund({
+          gatewayPaymentId: payment.gatewayPaymentId,
+          amountPaise: breakdown.refundablePaise,
+          receipt: refundReference,
+          notes: {
+            bookingId: String(bookingId),
+            refundType: 'DEPOSIT_RELEASE',
+          },
+        });
+
+    const resolvedDepositStatus = isDemoPayment
+      ? breakdown.deductedPaise > 0
+        ? 'PARTIALLY_REFUNDED'
+        : 'REFUNDED'
+      : 'REFUND_PENDING';
 
     const result = await prisma.$transaction(async (tx) => {
       const savedRefund = await tx.refund.update({
         where: { id: refund.id },
         data: {
           gatewayRefundId: gatewayRefund.refundId,
-          refundStatus: 'PROCESSING',
+          refundStatus: isDemoPayment ? 'SUCCESS' : 'PROCESSING',
+          ...(isDemoPayment ? { processedAt: new Date() } : {}),
         },
         include: { booking: true },
       });
@@ -176,7 +186,8 @@ async function releaseSecurityDeposit({
         data: {
           deductedAmount: breakdown.deductedAmount,
           refundableAmount: breakdown.refundableAmount,
-          depositStatus: 'REFUND_PENDING',
+          depositStatus: resolvedDepositStatus,
+          ...(isDemoPayment ? { releasedAt: new Date() } : {}),
         },
         include: { booking: true },
       });
@@ -184,7 +195,7 @@ async function releaseSecurityDeposit({
       await recordFinancialAudit(tx, {
         actorUserId: actor.id,
         actorRole: actor.role,
-        action: 'DEPOSIT_REFUND_INITIATED',
+        action: isDemoPayment ? 'DEMO_DEPOSIT_REFUND_SIMULATED' : 'DEPOSIT_REFUND_INITIATED',
         entityType: 'SECURITY_DEPOSIT',
         entityId: savedDeposit.id,
         bookingId,
@@ -194,6 +205,7 @@ async function releaseSecurityDeposit({
           gatewayRefundId: gatewayRefund.refundId,
           deductedAmount: breakdown.deductedAmount,
           refundableAmount: breakdown.refundableAmount,
+          simulated: isDemoPayment,
         },
       });
 

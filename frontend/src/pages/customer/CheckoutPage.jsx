@@ -24,7 +24,7 @@ export default function CheckoutPage() {
   const { bookingId } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, isDemoAccount } = useAuth();
 
   const [booking, setBooking] = useState(() => location.state?.booking || null);
   const [payment, setPayment] = useState(null);
@@ -154,6 +154,34 @@ export default function CheckoutPage() {
         setErrorMessage('This vehicle was moved to maintenance and cannot proceed to payment.');
         payingLockRef.current = false;
         setIsPaying(false);
+        return;
+      }
+
+      if (gatewayOrder.isSimulated || payment?.gatewayName === 'DEMO_SIMULATED' || isDemoAccount) {
+        setUiPaymentStatus('PENDING');
+        setPaymentMessage('Simulating isolated demo payment confirmation (no real charge)...');
+        try {
+          const demoPayId = `demo_pay_${Date.now()}`;
+          const verifyRes = await paymentService.verifyPayment({
+            bookingId: booking.id,
+            gatewayOrderId: gatewayOrder.orderId,
+            gatewayPaymentId: demoPayId,
+            gatewaySignature: 'DEMO_SIMULATED',
+          });
+          const verifiedPayment = verifyRes?.data?.payment;
+          navigate(`/booking/confirmation/${booking.id}`, {
+            replace: true,
+            state: { payment: verifiedPayment },
+          });
+        } catch (verifyErr) {
+          setUiPaymentStatus('FAILED');
+          setErrorMessage(
+            extractApiErrorMessage(verifyErr, 'Simulated demo payment verification failed.')
+          );
+        } finally {
+          payingLockRef.current = false;
+          setIsPaying(false);
+        }
         return;
       }
 
@@ -316,6 +344,18 @@ export default function CheckoutPage() {
             </div>
 
             <div className="space-y-6 lg:col-span-5">
+              {isDemoAccount || payment?.gatewayName === 'DEMO_SIMULATED' ? (
+                <div className="rounded-sm border border-primary/40 bg-primary-soft px-4 py-3 text-xs text-text-dark">
+                  <p className="font-semibold uppercase tracking-wider text-primary">
+                    DEMO MODE — SIMULATED PAYMENT ONLY
+                  </p>
+                  <p className="mt-1 text-text-muted">
+                    Demo accounts never connect to a live payment gateway or charge any real card
+                    or UPI account.
+                  </p>
+                </div>
+              ) : null}
+
               <PaymentMethodSelector
                 gatewayName={payment?.gatewayName || 'RAZORPAY'}
                 isTestKey={Boolean(gatewayOrder?.keyId?.startsWith('rzp_test_'))}
@@ -338,7 +378,9 @@ export default function CheckoutPage() {
                       ? 'Completing Checkout...'
                       : isExpired
                         ? 'Reservation Expired'
-                        : 'Pay Combined Total Online'}
+                        : isDemoAccount || payment?.gatewayName === 'DEMO_SIMULATED'
+                          ? 'Simulate Demo Payment (No Real Charge)'
+                          : 'Pay Combined Total Online'}
                 </Button>
 
                 {booking.bookingStatus === 'PENDING_PAYMENT' ? (

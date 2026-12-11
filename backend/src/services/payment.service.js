@@ -103,7 +103,10 @@ function formatPayment(payment) {
 async function createPaymentOrder({ bookingId, customerId }) {
   const booking = await prisma.booking.findUnique({
     where: { id: bookingId },
-    include: { vehicle: true },
+    include: {
+      vehicle: true,
+      customer: { select: { id: true, isDemo: true } },
+    },
   });
 
   if (!booking) {
@@ -157,28 +160,41 @@ async function createPaymentOrder({ bookingId, customerId }) {
     existingOpenOrder.gatewayOrderId &&
     toPaise(existingOpenOrder.totalAmount) === breakdown.totalAmountPaise
   ) {
+    const isSimulated = existingOpenOrder.gatewayName === 'DEMO_SIMULATED';
     return {
       payment: formatPayment(existingOpenOrder),
       gatewayOrder: {
         orderId: existingOpenOrder.gatewayOrderId,
         amountPaise: breakdown.totalAmountPaise,
         currency: existingOpenOrder.currency,
-        keyId: env.payment.razorpayKeyId,
+        keyId: isSimulated ? null : env.payment.razorpayKeyId,
+        isSimulated,
       },
     };
   }
 
+  const isDemoCustomer = Boolean(booking.customer?.isDemo);
   const paymentReference = generatePaymentReference();
-  const gatewayOrder = await gatewayService.createGatewayOrder({
-    amountPaise: breakdown.totalAmountPaise,
-    currency: env.payment.currency,
-    receipt: paymentReference,
-    notes: {
-      bookingId: String(booking.id),
-      bookingNumber: booking.bookingNumber,
-      customerId: String(customerId),
-    },
-  });
+  const gatewayOrder = isDemoCustomer
+    ? {
+        orderId: `demo_order_${paymentReference}`,
+        amountPaise: breakdown.totalAmountPaise,
+        currency: env.payment.currency,
+        keyId: null,
+        isSimulated: true,
+      }
+    : await gatewayService.createGatewayOrder({
+        amountPaise: breakdown.totalAmountPaise,
+        currency: env.payment.currency,
+        receipt: paymentReference,
+        notes: {
+          bookingId: String(booking.id),
+          bookingNumber: booking.bookingNumber,
+          customerId: String(customerId),
+        },
+      });
+
+  const gatewayName = isDemoCustomer ? 'DEMO_SIMULATED' : env.payment.gatewayName;
 
   const payment = await prisma.$transaction(async (tx) => {
     const created = await tx.payment.create({
@@ -194,7 +210,7 @@ async function createPaymentOrder({ bookingId, customerId }) {
         gstRatePercent: breakdown.gstRatePercent.toFixed(2),
         currency: gatewayOrder.currency,
         paymentStatus: 'CREATED',
-        gatewayName: env.payment.gatewayName,
+        gatewayName,
       },
       include: { booking: true },
     });
@@ -226,6 +242,7 @@ async function createPaymentOrder({ bookingId, customerId }) {
       amountPaise: breakdown.totalAmountPaise,
       currency: gatewayOrder.currency,
       keyId: gatewayOrder.keyId,
+      isSimulated: Boolean(gatewayOrder.isSimulated),
     },
   };
 }
@@ -331,7 +348,11 @@ async function verifyCheckoutPayment({
       bookingId,
       gatewayOrderId,
     },
-    include: { booking: true },
+    include: {
+      booking: {
+        include: { customer: { select: { id: true, isDemo: true } } },
+      },
+    },
   });
 
   if (!payment) {
@@ -348,6 +369,30 @@ async function verifyCheckoutPayment({
 
   if (!payment.booking || payment.booking.bookingStatus !== 'PENDING_PAYMENT') {
     throw new AppError('Booking is no longer awaiting payment', 400);
+  }
+
+  if (payment.gatewayName === 'DEMO_SIMULATED') {
+    if (!payment.booking.customer?.isDemo) {
+      throw new AppError('Simulated payment flow is strictly restricted to demo accounts', 403);
+    }
+    if (
+      gatewaySignature !== 'DEMO_SIMULATED' ||
+      !String(gatewayPaymentId || '').startsWith('demo_pay_')
+    ) {
+      throw new AppError('Invalid simulated demo payment confirmation payload', 400);
+    }
+
+    const simulatedVerified = await prisma.$transaction((tx) =>
+      markPaymentSuccessInTx(tx, {
+        payment,
+        gatewayPaymentId,
+        actorUserId: customerId,
+        actorRole: 'CUSTOMER',
+        source: 'DEMO_SIMULATED_VERIFY',
+      })
+    );
+
+    return formatPayment(simulatedVerified);
   }
 
   const isSignatureValid = gatewayService.verifyCheckoutSignature({

@@ -109,6 +109,10 @@ function createInMemoryPrismaStore() {
       const found = users.find((u) => matchesWhere(u, where));
       return applySelect(found, select);
     },
+    async findMany({ where, select } = {}) {
+      const list = users.filter((u) => matchesWhere(u, where));
+      return list.map((u) => applySelect(u, select));
+    },
     async create({ data }) {
       const now = new Date();
       const created = {
@@ -120,6 +124,7 @@ function createInMemoryPrismaStore() {
         role: data.role || 'CUSTOMER',
         isEmailVerified: Boolean(data.isEmailVerified),
         isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
+        isDemo: Boolean(data.isDemo),
         createdAt: now,
         updatedAt: now,
       };
@@ -528,5 +533,105 @@ describe('Step 2 Authentication & User Management', () => {
     assert.equal(res.data.data.user.role, 'CUSTOMER');
     assert.equal(res.data.data.user.isEmailVerified, true);
     assert.ok(res.data.data.token);
+  });
+
+  it('18. supports isolated demo login via /api/auth/demo-login and never logs in non-demo accounts', async () => {
+    await store.userDelegate.create({
+      fullName: 'Demo Customer',
+      email: env.demo.emailsByRole.CUSTOMER,
+      phone: '+919800000101',
+      passwordHash: 'hashed',
+      role: 'CUSTOMER',
+      isEmailVerified: true,
+      isActive: true,
+      isDemo: true,
+    });
+    await store.userDelegate.create({
+      fullName: 'Demo Admin',
+      email: env.demo.emailsByRole.ADMIN,
+      phone: '+919800000103',
+      passwordHash: 'hashed',
+      role: 'ADMIN',
+      isEmailVerified: true,
+      isActive: true,
+      isDemo: true,
+    });
+    // Non-demo shopkeeper must NOT be reachable via demo-login
+    await store.userDelegate.create({
+      fullName: 'Real Shopkeeper',
+      email: env.demo.emailsByRole.SHOPKEEPER,
+      phone: '+919800000102',
+      passwordHash: 'hashed',
+      role: 'SHOPKEEPER',
+      isEmailVerified: true,
+      isActive: true,
+      isDemo: false,
+    });
+
+    const statusRes = await requestApp('GET', '/api/auth/demo-status');
+    assert.equal(statusRes.statusCode, 200);
+    assert.equal(statusRes.data.data.demoLoginEnabled, true);
+    assert.deepEqual(statusRes.data.data.availableRoles, ['CUSTOMER', 'ADMIN']);
+
+    const custLogin = await requestApp('POST', '/api/auth/demo-login', { role: 'CUSTOMER' });
+    assert.equal(custLogin.statusCode, 200);
+    assert.equal(custLogin.data.data.user.isDemo, true);
+    assert.equal(custLogin.data.data.user.role, 'CUSTOMER');
+
+    const nonDemoShopkeeper = await requestApp('POST', '/api/auth/demo-login', { role: 'SHOPKEEPER' });
+    assert.equal(nonDemoShopkeeper.statusCode, 404);
+  });
+
+  it('19. restricts Demo Admin to read-only GETs and blocks Demo Shopkeeper fleet mutations', async () => {
+    const demoAdmin = await store.userDelegate.create({
+      fullName: 'Demo Admin',
+      email: env.demo.emailsByRole.ADMIN,
+      phone: '+919800000103',
+      passwordHash: 'hashed',
+      role: 'ADMIN',
+      isEmailVerified: true,
+      isActive: true,
+      isDemo: true,
+    });
+    const demoShopkeeper = await store.userDelegate.create({
+      fullName: 'Demo Shopkeeper',
+      email: env.demo.emailsByRole.SHOPKEEPER,
+      phone: '+919800000102',
+      passwordHash: 'hashed',
+      role: 'SHOPKEEPER',
+      isEmailVerified: true,
+      isActive: true,
+      isDemo: true,
+    });
+
+    const adminToken = jwt.sign({ userId: demoAdmin.id, role: 'ADMIN' }, env.jwtSecret, {
+      expiresIn: '1h',
+    });
+    const shopToken = jwt.sign({ userId: demoShopkeeper.id, role: 'SHOPKEEPER' }, env.jwtSecret, {
+      expiresIn: '1h',
+    });
+
+    // Demo Admin can read profile, but cannot mutate settings or maintenance
+    const adminRead = await requestApp('GET', '/api/admin/profile', null, {
+      Authorization: `Bearer ${adminToken}`,
+    });
+    assert.equal(adminRead.statusCode, 200);
+    assert.equal(adminRead.data.data.user.isDemo, true);
+
+    const adminMutate = await requestApp(
+      'PUT',
+      '/api/admin/settings/operations',
+      { lateReturnHourlyPenaltyRupees: 99 },
+      { Authorization: `Bearer ${adminToken}` }
+    );
+    assert.equal(adminMutate.statusCode, 403);
+    assert.match(adminMutate.data.message, /read-only/i);
+
+    // Demo Shopkeeper cannot mutate vehicle inventory
+    const shopMutate = await requestApp('DELETE', '/api/shopkeeper/vehicles/1', null, {
+      Authorization: `Bearer ${shopToken}`,
+    });
+    assert.equal(shopMutate.statusCode, 403);
+    assert.match(shopMutate.data.message, /Demo Shopkeeper/i);
   });
 });

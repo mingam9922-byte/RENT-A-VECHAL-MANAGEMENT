@@ -12,15 +12,18 @@ export default function VehicleGallery({ vehicle }) {
   }, [vehicle?.id]);
 
   const activeImage = imagePaths[selectedIndex] || '';
-  const displayAlt = vehicle?.vehicleName || `${vehicle?.brand || ''} ${vehicle?.model || ''}`.trim();
+  const typeWord = vehicle?.vehicleType === 'SCOOTER' ? 'scooter' : 'motorcycle';
+  const baseLabel = vehicle?.vehicleName || `${vehicle?.brand || ''} ${vehicle?.model || ''}`.trim();
+  const displayAlt = baseLabel ? `${baseLabel} ${typeWord}` : 'Two-wheeler photograph';
 
   return (
     <div className="space-y-3">
       <VehicleImage
         src={activeImage}
-        alt={displayAlt || 'Vehicle preview'}
+        alt={displayAlt}
         vehicleType={vehicle?.vehicleType}
         aspectClass="aspect-[16/10]"
+        loading="eager"
       />
 
       {imagePaths.length > 1 ? (
@@ -36,7 +39,7 @@ export default function VehicleGallery({ vehicle }) {
                 aria-label={`View vehicle image ${index + 1}`}
                 aria-current={isSelected ? 'true' : undefined}
                 className={[
-                  'h-16 w-24 overflow-hidden rounded-sm border bg-warm-grey/30 transition-colors',
+                  'h-16 w-24 overflow-hidden rounded-sm border bg-surface p-1 transition-colors',
                   isSelected
                     ? 'border-primary ring-2 ring-primary/30'
                     : 'border-border hover:border-warm-grey',
@@ -46,7 +49,7 @@ export default function VehicleGallery({ vehicle }) {
                   src={resolvedThumb}
                   alt={`${displayAlt} thumbnail ${index + 1}`}
                   loading="lazy"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain"
                 />
               </button>
             );

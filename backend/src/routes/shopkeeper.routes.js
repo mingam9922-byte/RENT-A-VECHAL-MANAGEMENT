@@ -1,6 +1,7 @@
 const express = require('express');
 const authMiddleware = require('../middleware/auth.middleware');
 const roleMiddleware = require('../middleware/role.middleware');
+const { guardDemoShopkeeperMutations } = require('../middleware/demoGuard.middleware');
 const {
   validateBody,
   validateParams,
@@ -27,6 +28,9 @@ const damageReportRoutes = require('./damage-report.routes');
 const { shopkeeperPenaltyRouter } = require('./late-penalty.routes');
 
 const router = express.Router();
+
+// Enforce SHOPKEEPER/ADMIN role guard for demo shopkeeper mutations
+router.use(authMiddleware, guardDemoShopkeeperMutations);
 
 // Existing Step 2 shopkeeper profile route
 router.get('/profile', authMiddleware, roleMiddleware('SHOPKEEPER'), profileController.getShopkeeperProfile);

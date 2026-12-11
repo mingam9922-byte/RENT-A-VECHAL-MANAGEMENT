@@ -24,6 +24,8 @@ Response Envelope: `{ success: boolean, message: string, data?: object, error?: 
 | `POST` | `/api/auth/resend-otp` | Public | Resend verification OTP (enforces cooldown & rate limiting) |
 | `POST` | `/api/auth/login` | Public | Authenticate `CUSTOMER`, `SHOPKEEPER`, or `ADMIN` and issue Bearer JWT |
 | `POST` | `/api/auth/google` | Public | Verify Google ID token (`CUSTOMER` login/registration) |
+| `GET` | `/api/auth/demo-status` | Public | Report whether evaluation demo login is active (`DEMO_LOGIN_ENABLED`) and seeded demo roles |
+| `POST` | `/api/auth/demo-login` | Public (if `DEMO_LOGIN_ENABLED=true`) | Sign in to an isolated synthetic `isDemo=true` account (`CUSTOMER`, `SHOPKEEPER`, `ADMIN`) |
 | `POST` | `/api/auth/logout` | Authenticated | Stateless JWT logout acknowledgment |
 | `GET` | `/api/customer/profile` | `CUSTOMER` | Fetch authenticated customer profile |
 | `GET` | `/api/shopkeeper/profile` | `SHOPKEEPER` | Fetch authenticated shopkeeper profile |
