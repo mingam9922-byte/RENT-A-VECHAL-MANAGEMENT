@@ -473,6 +473,7 @@ function createInMemoryPaymentStore() {
   };
 
   return {
+    users,
     bookings,
     payments,
     securityDeposits,

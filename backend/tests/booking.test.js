@@ -365,7 +365,9 @@ function createInMemoryBookingStore() {
       const sliced = take !== undefined ? list.slice(skip, skip + take) : list.slice(skip);
       return sliced.map((b) => attachBookingRelations(b, include));
     },
-    async create({ data, include }) {
+    async create(input = {}) {
+      const data = input && input.data ? input.data : input;
+      const include = input ? input.include : undefined;
       const now = new Date();
       const created = {
         id: nextBookingId++,

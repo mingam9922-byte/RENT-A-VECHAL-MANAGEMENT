@@ -374,7 +374,8 @@ function createInMemoryStep7Store() {
         vehicle: vehicles.find((v) => v.id === r.vehicleId),
       }));
     },
-    async create({ data }) {
+    async create(input = {}) {
+      const data = input && input.data ? input.data : input;
       const now = new Date();
       const created = {
         id: nextDamageReportId++,

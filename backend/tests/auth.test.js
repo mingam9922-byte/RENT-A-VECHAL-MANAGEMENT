@@ -113,7 +113,8 @@ function createInMemoryPrismaStore() {
       const list = users.filter((u) => matchesWhere(u, where));
       return list.map((u) => applySelect(u, select));
     },
-    async create({ data }) {
+    async create(input = {}) {
+      const data = input && input.data ? input.data : input;
       const now = new Date();
       const created = {
         id: nextUserId++,

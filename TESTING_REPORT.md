@@ -1,9 +1,15 @@
 # Testing & Integration Verification Report
 
-## 1. Environment & Runtime Tooling Status
+## 1. Environment & Runtime Test / Build Verification
 
-- **Target Project Stack:** Backend (`backend/package.json`) with Node.js `node --test tests` + Frontend (`frontend/package.json`) with Vite `vite build`.
-- **Current Host Machine Observation:** `Get-Command node, npm` confirmed that neither `node` nor `npm` is installed in the current Windows host environment PATH. Consequently, live `npm install`, `node --test tests`, and `npm run build` execution could **not** be run in this workspace shell and are explicitly reported as **not executed due to missing local Node.js installation** rather than assumed passing.
+- **Node.js & npm:** Verified on host (`node v26.14.0`, `npm 11.21.3`).
+- **Backend Automated Test Suite (`npm --prefix backend test`):**
+  - Executed `node --test tests` after all final backend & test edits:
+  - **Result:** `8` suites, `78` tests, **`78` passed, `0` failed, `0` skipped** (`duration_ms: 3516.6018`).
+  - **Note on Test Scope:** Automated suites spin up ephemeral HTTP servers with in-memory Prisma store mocks and mocked email/gateway adapters rather than a live MySQL instance. Live MySQL migrations and database seeding (`npx prisma migrate dev`, `npm run prisma:seed`) depend on a running MySQL server configured in `backend/.env`.
+- **Frontend Production Build (`npm --prefix frontend run build`):**
+  - Executed `vite build` after all final frontend edits:
+  - **Result:** Succeeded cleanly (`✓ 2200 modules transformed`, built in `5.75s`) producing code-split `dist/assets/` bundles (`react-vendor`, `charts-vendor`, `ui-vendor`, and per-route chunks).
 
 ---
 
