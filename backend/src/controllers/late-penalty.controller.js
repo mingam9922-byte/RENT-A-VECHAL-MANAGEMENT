@@ -58,30 +58,8 @@ async function listAdminLatePenalties(req, res, next) {
   }
 }
 
-/**
- * POST /api/admin/late-penalties/:id/waive
- */
-async function waiveLatePenalty(req, res, next) {
-  try {
-    const penalty = await latePenaltyService.waiveLatePenalty({
-      penaltyId: req.params.id,
-      adminId: req.user.id,
-      reason: req.body.reason,
-    });
-
-    res.status(200).json({
-      success: true,
-      message: 'Late penalty waived successfully',
-      data: { latePenalty: penalty },
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
 module.exports = {
   calculateLatePenalty,
   getCustomerLatePenalty,
   listAdminLatePenalties,
-  waiveLatePenalty,
 };

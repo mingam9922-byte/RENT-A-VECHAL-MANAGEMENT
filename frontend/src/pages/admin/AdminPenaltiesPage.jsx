@@ -6,13 +6,10 @@ import {
   Button,
   EmptyState,
   ErrorMessage,
-  Input,
   LoadingSpinner,
-  Modal,
   Pagination,
   Select,
   StatusBadge,
-  SuccessMessage,
 } from '../../components/common';
 import adminService from '../../services/admin.service';
 import settingsService from '../../services/settings.service';
@@ -28,12 +25,6 @@ export default function AdminPenaltiesPage() {
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
-  const [actionMessage, setActionMessage] = useState('');
-
-  const [waiveTarget, setWaiveTarget] = useState(null);
-  const [waiveReason, setWaiveReason] = useState('');
-  const [modalError, setModalError] = useState('');
-  const [isWaiving, setIsWaiving] = useState(false);
 
   const loadPenalties = useCallback(async () => {
     setIsLoading(true);
@@ -58,31 +49,12 @@ export default function AdminPenaltiesPage() {
     loadPenalties();
   }, [loadPenalties]);
 
-  const handleConfirmWaive = async () => {
-    if (!waiveTarget || waiveReason.trim().length < 3) {
-      setModalError('Reason (at least 3 characters) is required to waive a penalty.');
-      return;
-    }
-    setModalError('');
-    setIsWaiving(true);
-    try {
-      await adminService.waiveLatePenalty(waiveTarget.id, { reason: waiveReason.trim() });
-      setActionMessage(`Waived late penalty #${waiveTarget.id}.`);
-      setWaiveTarget(null);
-      loadPenalties();
-    } catch (error) {
-      setModalError(extractApiErrorMessage(error, 'Unable to waive penalty.'));
-    } finally {
-      setIsWaiving(false);
-    }
-  };
-
   return (
     <DashboardLayout role={ROLES.ADMIN}>
       <PageHeader
         eyebrow="Return Compliance"
-        title="Late Penalty Management"
-        subtitle="Audit late-return penalties calculated from backend hourly rates & grace period, or waive charges when justified."
+        title="Late Penalty Records"
+        subtitle="View and audit late-return penalties. Penalty creation and changes are restricted to shopkeepers."
         actions={
           <Button variant="outline" size="sm" onClick={loadPenalties}>
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -106,7 +78,6 @@ export default function AdminPenaltiesPage() {
       ) : null}
 
       {errorMessage ? <ErrorMessage title="Load Error" message={errorMessage} className="mb-4" /> : null}
-      {actionMessage ? <SuccessMessage title="Updated" message={actionMessage} className="mb-4" /> : null}
 
       <div className="mb-6 max-w-xs">
         <Select
@@ -152,23 +123,8 @@ export default function AdminPenaltiesPage() {
                   <strong className="text-primary">{formatCurrencyExact(p.finalPenalty)}</strong>
                 </p>
               </div>
-
-              {p.status !== 'WAIVED' && p.status !== 'PAID' ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    setWaiveTarget(p);
-                    setWaiveReason('');
-                    setModalError('');
-                  }}
-                >
-                  Waive Penalty
-                </Button>
-              ) : null}
             </article>
           ))}
-
           <Pagination
             currentPage={pagination.page || page}
             totalPages={pagination.totalPages || 1}
@@ -176,33 +132,6 @@ export default function AdminPenaltiesPage() {
           />
         </div>
       )}
-
-      <Modal
-        isOpen={Boolean(waiveTarget)}
-        onClose={() => setWaiveTarget(null)}
-        title={`Waive Late Penalty #${waiveTarget?.id || ''}`}
-        size="sm"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setWaiveTarget(null)}>
-              Cancel
-            </Button>
-            <Button variant="primary" loading={isWaiving} onClick={handleConfirmWaive}>
-              Confirm Waiver
-            </Button>
-          </>
-        }
-      >
-        <div className="space-y-3">
-          {modalError ? <ErrorMessage title="Error" message={modalError} /> : null}
-          <Input
-            label="Waiver Justification (Logged in Audit)"
-            value={waiveReason}
-            onChange={(e) => setWaiveReason(e.target.value)}
-            required
-          />
-        </div>
-      </Modal>
     </DashboardLayout>
   );
 }

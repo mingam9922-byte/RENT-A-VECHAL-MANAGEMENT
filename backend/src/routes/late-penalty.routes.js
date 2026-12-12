@@ -9,9 +9,7 @@ const {
 const { bookingIdParamSchema } = require('../validators/booking.validator');
 const {
   calculateLatePenaltyBodySchema,
-  penaltyIdParamSchema,
   listLatePenaltiesQuerySchema,
-  waivePenaltySchema,
 } = require('../validators/penalty.validator');
 const latePenaltyController = require('../controllers/late-penalty.controller');
 
@@ -19,7 +17,7 @@ const shopkeeperPenaltyRouter = express.Router();
 shopkeeperPenaltyRouter.post(
   '/:id/calculate-late-penalty',
   authMiddleware,
-  roleMiddleware('SHOPKEEPER', 'ADMIN'),
+  roleMiddleware('SHOPKEEPER'),
   validateParams(bookingIdParamSchema),
   validateBody(calculateLatePenaltyBodySchema),
   latePenaltyController.calculateLatePenalty
@@ -41,15 +39,6 @@ adminPenaltyRouter.get(
   roleMiddleware('ADMIN'),
   validateQuery(listLatePenaltiesQuerySchema),
   latePenaltyController.listAdminLatePenalties
-);
-
-adminPenaltyRouter.post(
-  '/:id/waive',
-  authMiddleware,
-  roleMiddleware('ADMIN'),
-  validateParams(penaltyIdParamSchema),
-  validateBody(waivePenaltySchema),
-  latePenaltyController.waiveLatePenalty
 );
 
 module.exports = {
