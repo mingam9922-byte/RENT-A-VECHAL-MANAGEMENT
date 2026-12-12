@@ -82,11 +82,6 @@ async function getAdminLatePenalties(params = {}) {
   return response.data;
 }
 
-async function waiveLatePenalty(penaltyId, { reason }) {
-  const response = await api.post(`/admin/late-penalties/${penaltyId}/waive`, { reason });
-  return response.data;
-}
-
 async function updateShopLocation(payload) {
   const response = await api.patch('/admin/shop/location', payload);
   return response.data;
@@ -107,7 +102,6 @@ export const adminService = {
   getAdminVehicleReturns,
   getAdminDeposits,
   getAdminLatePenalties,
-  waiveLatePenalty,
   updateShopLocation,
 };
 
